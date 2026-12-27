@@ -920,4 +920,6 @@
   if("serviceWorker" in navigator && location.protocol.indexOf("http")===0 && !window.PLAQUETA_ARQUIVO_UNICO){
     navigator.serviceWorker.register("sw.js").catch(function(){});
   }
+
+  P.pronto=true; // última linha: o index.html confere se o app abriu inteiro
 })();

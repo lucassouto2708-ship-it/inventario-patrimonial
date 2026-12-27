@@ -135,13 +135,13 @@ with sync_playwright() as p:
 
     # Banco da versão anterior (só a tabela de bens)
     c2 = b.new_context(viewport={"width": 1280, "height": 900}); g = c2.new_page()
-    g.route("**/js/app.js", lambda r: r.abort()); g.goto(URL)
+    g.goto(URL + "manifest.webmanifest")  # mesma origem, sem o app rodando
     g.evaluate("""() => new Promise((ok, erro) => { const q = indexedDB.open('tombamento_bens_db', 1);
         q.onupgradeneeded = e => e.target.result.createObjectStore('bens', {keyPath:'id'});
         q.onerror = erro; q.onsuccess = e => { const db = e.target.result, t = db.transaction('bens','readwrite');
           t.objectStore('bens').put({id:'velho', relatorio:'Inventário da Câmara', data:'2026-12-01', setor:'Copa', plaqueta:'77', descricao:'Fogão', fotos:[]});
           t.oncomplete = () => { db.close(); ok(); }; }; })""")
-    g.unroute("**/js/app.js"); g.goto(URL); pronto(g); g.wait_for_timeout(300)
+    g.goto(URL); pronto(g); g.wait_for_timeout(300)
     ok("dados da versão anterior aparecem", lista(g) == ["Nº 77"] and g.inner_text("#invNome") == "Inventário da Câmara")
     c2.close(); c.close()
 

@@ -11,7 +11,7 @@
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=d4eec4ba36">
 </head>
 <body data-aba="cadastro" class="fechado">
 
@@ -287,13 +287,28 @@
 <div id="toastBox" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
-<script src="js/jspdf.umd.min.js"></script>
-<script src="js/util.js"></script>
-<script src="js/banco.js"></script>
-<script src="js/relatorio.js"></script>
-<script src="js/supabase.js"></script>
-<script src="js/config.js"></script>
-<script src="js/nuvem.js"></script>
-<script src="js/app.js"></script>
+<script src="js/jspdf.umd.min.js?v=d4eec4ba36"></script>
+<script src="js/util.js?v=d4eec4ba36"></script>
+<script src="js/banco.js?v=d4eec4ba36"></script>
+<script src="js/relatorio.js?v=d4eec4ba36"></script>
+<script src="js/supabase.js?v=d4eec4ba36"></script>
+<script src="js/config.js?v=d4eec4ba36"></script>
+<script src="js/nuvem.js?v=d4eec4ba36"></script>
+<script src="js/app.js?v=d4eec4ba36"></script>
+<script>
+/* Rede de segurança: se algum arquivo não carregou ou veio de outra versão, o app não termina de abrir.
+   Busca tudo de novo, sem cache, e recarrega. Uma vez só por aba. */
+(function(){
+  var ok=window.Plaqueta && window.Plaqueta.pronto, chave="plaqueta-refeito";
+  try{
+    if(ok){ sessionStorage.removeItem(chave); return; }
+    if(sessionStorage.getItem(chave) || !navigator.onLine || location.protocol==="file:") return;
+    sessionStorage.setItem(chave,"1");
+  }catch(e){ return; }
+  var links=[location.href];
+  document.querySelectorAll("script[src],link[rel=stylesheet]").forEach(function(x){ links.push(x.src||x.href); });
+  Promise.all(links.map(function(u){ return fetch(u,{ cache:"reload" }); })).then(function(){ location.reload(); });
+})();
+</script>
 </body>
 </html>

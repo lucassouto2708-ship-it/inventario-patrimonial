@@ -2842,8 +2842,25 @@ window.Plaqueta.config = {
   if("serviceWorker" in navigator && location.protocol.indexOf("http")===0 && !window.PLAQUETA_ARQUIVO_UNICO){
     navigator.serviceWorker.register("sw.js").catch(function(){});
   }
+
+  P.pronto=true; // última linha: o index.html confere se o app abriu inteiro
 })();
 
+</script>
+<script>
+/* Rede de segurança: se algum arquivo não carregou ou veio de outra versão, o app não termina de abrir.
+   Busca tudo de novo, sem cache, e recarrega. Uma vez só por aba. */
+(function(){
+  var ok=window.Plaqueta && window.Plaqueta.pronto, chave="plaqueta-refeito";
+  try{
+    if(ok){ sessionStorage.removeItem(chave); return; }
+    if(sessionStorage.getItem(chave) || !navigator.onLine || location.protocol==="file:") return;
+    sessionStorage.setItem(chave,"1");
+  }catch(e){ return; }
+  var links=[location.href];
+  document.querySelectorAll("script[src],link[rel=stylesheet]").forEach(function(x){ links.push(x.src||x.href); });
+  Promise.all(links.map(function(u){ return fetch(u,{ cache:"reload" }); })).then(function(){ location.reload(); });
+})();
 </script>
 </body>
 </html>

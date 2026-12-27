@@ -32,7 +32,7 @@ Veja a tabela do [README](README.md). Cada arquivo de `js/` é um script comum q
 
 1. Editar `index.html`, `css/app.css` ou `js/*.js`.
 2. `python testes/teste_sistema.py` e `python testes/teste_front.py` (os dois terminam com `TUDO OK`).
-3. `python empacotar.py` (regenera `inventario-patrimonial-offline.html`, que não se edita à mão).
+3. `python empacotar.py`, **sempre antes de publicar**: carimba a versão dos arquivos no `index.html` e regenera `inventario-patrimonial-offline.html`, que não se edita à mão.
 4. Commit e push na `main`: o GitHub Pages publica sozinho.
 
 ## 4. Stack e restrições

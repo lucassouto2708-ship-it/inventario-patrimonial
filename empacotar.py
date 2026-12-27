@@ -1,7 +1,10 @@
-"""Junta o site inteiro em um único arquivo (inventario-patrimonial-offline.html), que abre com dois cliques.
+"""Rodar antes de cada publicação. Faz duas coisas:
+1. Carimba a versão nos endereços de js e css do index.html (?v=...), para o navegador não misturar versões.
+2. Junta o site inteiro em um único arquivo (inventario-patrimonial-offline.html), que abre com dois cliques.
 Uso: python empacotar.py
 """
 import base64
+import hashlib
 import re
 from pathlib import Path
 
@@ -9,8 +12,21 @@ BASE = Path(__file__).parent
 ler = lambda p: (BASE / p).read_text(encoding="utf-8")
 
 
+CARIMBO = re.compile(r'((?:src|href)="(?:js|css)/[^"?]+)(?:\?v=\w+)?"')
+
+
+def versao():
+    """Impressão do conteúdo de todos os js e css (ignora diferença de fim de linha)."""
+    h = hashlib.sha256()
+    for p in sorted([*(BASE / "js").glob("*.js"), *(BASE / "css").glob("*.css")]):
+        h.update(p.name.encode() + p.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:10]
+
+
 def main():
-    html = ler("index.html")
+    html = CARIMBO.sub(lambda m: f'{m[1]}?v={versao()}"', ler("index.html"))
+    (BASE / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    html = CARIMBO.sub(r'\1"', html)  # no arquivo único não há endereço para carimbar
     fonte = base64.b64encode((BASE / "fontes/inter.woff2").read_bytes()).decode()
     css = ler("css/app.css").replace("../fontes/inter.woff2", "data:font/woff2;base64," + fonte)
     icone = "data:image/svg+xml;base64," + base64.b64encode((BASE / "icones/icone.svg").read_bytes()).decode()

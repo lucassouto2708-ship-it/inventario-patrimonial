@@ -57,6 +57,12 @@ def recarregar(g):
     g.reload(); g.wait_for_function("window.__app && document.querySelector('.g-empty')"); g.wait_for_timeout(200)
 
 
+# Publicar sem carimbar mistura arquivos de versões diferentes no navegador de quem já usa
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import empacotar
+idx = (empacotar.BASE / "index.html").read_text(encoding="utf-8")
+ok("versão carimbada no index.html (senão, rode empacotar.py)", idx.count("?v=" + empacotar.versao() + '"') == idx.count('src="js/') + idx.count('href="css/'))
+
 CEL = dict(is_mobile=True, has_touch=True, device_scale_factor=2)
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome")
@@ -71,6 +77,17 @@ with sync_playwright() as p:
     ok("falha ao gravar desfaz tudo e mantém o que havia", g.evaluate("""async () => {
         try { await Plaqueta.banco.salvarTudo([{id:'x', ruim: document.body}], []); return false; } catch(e) {}
         const d = await Plaqueta.banco.carregar(); return d.records.length === 3 && d.inventarios.length === 1; }"""))
+    c.close()
+
+    # Arquivo de versão antiga no cache: o app se recupera sozinho
+    c = b.new_context(service_workers="block"); g = c.new_page(); vezes = []
+    velho = lambda r: (vezes.append(1), r.fulfill(content_type="text/javascript", body="document.getElementById('nao-existe').hidden=true;") if len(vezes) == 1 else r.continue_())
+    g.route("**/js/app.js*", velho); g.goto(URL)
+    g.wait_for_function("window.Plaqueta && Plaqueta.pronto && !document.body.classList.contains('fechado')")
+    ok("recupera sozinho de arquivo de outra versão", len(vezes) >= 2)
+    g.unroute("**/js/app.js*"); vezes.clear()
+    g.route("**/js/app.js*", lambda r: (vezes.append(1), r.fulfill(content_type="text/javascript", body="nao_existe()"))); g.goto(URL); g.wait_for_timeout(2500)
+    ok("se não tiver jeito, não fica recarregando sem parar", len(vezes) <= 4, f"({len(vezes)} buscas)")
     c.close()
 
     # Larguras de celular
