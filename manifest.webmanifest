@@ -1,6 +1,6 @@
 {
-  "name": "Plaqueta: inventário patrimonial",
-  "short_name": "Plaqueta",
+  "name": "Inventário Patrimonial",
+  "short_name": "Inventário",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

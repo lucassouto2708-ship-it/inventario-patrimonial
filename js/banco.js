@@ -4,43 +4,54 @@
 
   /* Única porta de entrada e saída dos dados.
      Para ligar um servidor, troque só este arquivo e mantenha P.banco com
-     carregar() e salvarTudo(lista), ambos devolvendo Promise. */
+     carregar() -> { records, inventarios } e salvarTudo(records, inventarios),
+     ambos devolvendo Promise. Cada bem aponta para o seu inventário por inventarioId. */
   var STORAGE_KEY = "tombamento_bens_v2"; // versão antiga, em localStorage
 
   /* ---------- Banco local grátis: IndexedDB (sem cadastro) ---------- */
-  var DB_NAME="tombamento_bens_db", DB_STORE="bens";
+  var DB_NAME="tombamento_bens_db", DB_STORE="bens", DB_INV="inventarios";
   var dbPromise=null;
   function openDB(){
     if(dbPromise) return dbPromise;
     dbPromise=new Promise(function(resolve,reject){
-      var req=indexedDB.open(DB_NAME,1);
+      var req=indexedDB.open(DB_NAME,2);
       req.onupgradeneeded=function(e){
         var db=e.target.result;
         if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE,{keyPath:"id"});
+        if(!db.objectStoreNames.contains(DB_INV)) db.createObjectStore(DB_INV,{keyPath:"id"});
       };
-      req.onsuccess=function(e){ resolve(e.target.result); };
+      // Outra aba com a versão antiga segura a atualização do banco até ser fechada.
+      req.onblocked=function(){ P.util.toast("Feche as outras abas do Inventário Patrimonial para continuar.", "warn"); };
+      req.onsuccess=function(e){
+        var db=e.target.result;
+        db.onversionchange=function(){ db.close(); };
+        resolve(db);
+      };
       req.onerror=function(){ reject(req.error); };
     });
     return dbPromise;
   }
-  function dbPutAll(items){
+  function dbPutAll(items, inventarios){
     return openDB().then(function(db){
       return new Promise(function(resolve,reject){
-        var tx=db.transaction(DB_STORE,"readwrite");
-        var store=tx.objectStore(DB_STORE);
-        store.clear();
+        var tx=db.transaction([DB_STORE,DB_INV],"readwrite");
+        var store=tx.objectStore(DB_STORE), inv=tx.objectStore(DB_INV);
+        store.clear(); inv.clear();
         tx.oncomplete=function(){ resolve(); };
         tx.onerror=tx.onabort=function(){ reject(tx.error); };
         // Se um item falhar, desfaz também o clear(): o que já estava salvo não se perde.
-        try{ items.forEach(function(it){ store.put(it); }); }
+        try{
+          items.forEach(function(it){ store.put(it); });
+          inventarios.forEach(function(it){ inv.put(it); });
+        }
         catch(e){ tx.abort(); reject(e); }
       });
     });
   }
-  function dbGetAll(){
+  function dbGetAll(nome){
     return openDB().then(function(db){
       return new Promise(function(resolve,reject){
-        var rq=db.transaction(DB_STORE).objectStore(DB_STORE).getAll();
+        var rq=db.transaction(nome).objectStore(nome).getAll();
         rq.onsuccess=function(){ resolve(rq.result||[]); };
         rq.onerror=function(){ reject(rq.error); };
       });
@@ -66,19 +77,17 @@
       if(!raw) return Promise.resolve();
       var old=normalizeRecords(JSON.parse(raw));
       if(!old.length) return Promise.resolve();
-      return dbGetAll().then(function(existing){
+      return dbGetAll(DB_STORE).then(function(existing){
         if(existing && existing.length) return;
-        return dbPutAll(old);
+        return dbPutAll(old, []);
       }).then(function(){
         try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
       });
     }catch(e){ return Promise.resolve(); }
   }
   async function initStorage(){
-    try{
-      await migrateLegacy();
-      return normalizeRecords(await dbGetAll());
-    }catch(e){ return []; }
+    await migrateLegacy();
+    return { records:normalizeRecords(await dbGetAll(DB_STORE)), inventarios:await dbGetAll(DB_INV) };
   }
 
   P.banco={ carregar:initStorage, salvarTudo:dbPutAll, normalizeFotos:normalizeFotos };

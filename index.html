@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("plaqueta-tema")||"light dark"}catch(e){}</script>
-<title>Plaqueta: inventário patrimonial</title>
+<title>Inventário Patrimonial</title>
 <meta name="description" content="Cadastro de bens por setor, com fotos, relatório em PDF e backup. Funciona no celular e sem internet.">
 <meta name="theme-color" content="#1d4e89">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -28,6 +28,9 @@
     <symbol id="i-novo" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
     <symbol id="i-banco" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></symbol>
+    <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
     <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   </defs>
@@ -37,15 +40,24 @@
   <div class="topo-dentro">
     <svg class="marca" viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="1" width="38" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="14" r="1.8" fill="currentColor"/><circle cx="33.5" cy="14" r="1.8" fill="currentColor"/><path d="M12.5 8v12M16.5 8v12M19 8v12M23 8v12M27.5 8v12" stroke="currentColor" stroke-width="1.8"/></svg>
     <div class="topo-nome">
-      <h1>Plaqueta</h1>
-      <p>Inventário patrimonial</p>
+      <h1>Inventário Patrimonial</h1>
+      <p>Tombamento de bens</p>
     </div>
     <button type="button" class="btn-tema" id="btnTema">
       <span class="so-claro"><svg class="ic" aria-hidden="true"><use href="#i-lua"/></svg><span class="oculto">Usar tema escuro</span></span>
       <span class="so-escuro"><svg class="ic" aria-hidden="true"><use href="#i-sol"/></svg><span class="oculto">Usar tema claro</span></span>
     </button>
   </div>
+  <button type="button" class="inv-barra" id="btnInv" aria-haspopup="dialog">
+    <span class="inv-barra-dentro"><svg class="ic" aria-hidden="true"><use href="#i-pasta"/></svg><span class="oculto">Inventário aberto:</span><b id="invNome"></b><span class="inv-trocar">Inventários</span></span>
+  </button>
 </header>
+
+<aside class="aviso-instalar" id="avisoInstalar" hidden>
+  <p>Use como aplicativo no celular.<span class="dica-ios"> Toque em Compartilhar e em Adicionar à Tela de Início.</span></p>
+  <button type="button" class="btn btn-primary btn-instalar" hidden>Instalar</button>
+  <button type="button" class="btn-fechar" id="btnDispensar" aria-label="Dispensar aviso"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+</aside>
 
 <main class="tela">
   <!-- ============ Cadastrar ============ -->
@@ -132,13 +144,19 @@
     <!-- ============ Backup ============ -->
     <section class="cartao" data-secao="backup" aria-labelledby="tBackup">
       <div class="cartao-topo"><h2 id="tBackup">Backup</h2></div>
-      <p class="texto">Os bens ficam guardados só neste aparelho e neste navegador. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.</p>
+      <p class="texto">Os inventários ficam guardados só neste aparelho. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.</p>
       <div class="pilha">
-        <button type="button" class="btn btn-outline" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar backup (JSON)</button>
+        <button type="button" class="btn btn-outline" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Backup deste inventário</button>
+        <button type="button" class="btn btn-outline" id="btnBackupTodos"><svg class="ic" aria-hidden="true"><use href="#i-banco"/></svg>Backup de todos</button>
         <button type="button" class="btn btn-outline" id="btnRestore"><svg class="ic" aria-hidden="true"><use href="#i-restaurar"/></svg>Restaurar backup</button>
       </div>
       <div class="apagar">
-        <button type="button" class="btn-texto perigo" id="btnLimparRegistros"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg>Limpar bens salvos</button>
+        <button type="button" class="btn-texto perigo" id="btnLimparRegistros"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg>Limpar bens deste inventário</button>
+      </div>
+      <div class="instalar" id="cartaoInstalar" hidden>
+        <h3>Usar como aplicativo</h3>
+        <p>Fica na tela do celular e abre sem internet. Instale antes de começar a cadastrar.<span class="dica-ios"> No Safari, toque em Compartilhar e em Adicionar à Tela de Início.</span></p>
+        <button type="button" class="btn btn-primary btn-instalar" hidden>Instalar no aparelho</button>
       </div>
     </section>
   </div>
@@ -149,6 +167,16 @@
   <button type="button" data-ir="bens"><svg class="ic" aria-hidden="true"><use href="#i-lista"/></svg><span>Bens <b id="abaContador"></b></span></button>
   <button type="button" data-ir="backup"><svg class="ic" aria-hidden="true"><use href="#i-banco"/></svg>Backup</button>
 </nav>
+
+<!-- ============ Inventários ============ -->
+<dialog class="modal" id="dlgInv" closedby="any" aria-labelledby="tInv">
+  <div class="inv-topo"><h3 id="tInv">Inventários</h3><button type="button" class="btn-fechar" id="invFechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <ul class="inv-lista" id="invLista"></ul>
+  <form id="invForm" novalidate>
+    <label for="invCampo" id="invRotulo">Novo inventário</label>
+    <div class="inv-novo"><input type="text" id="invCampo" placeholder="Ex.: Câmara de Santa Rita" autocomplete="off"><button type="submit" class="btn btn-primary" id="invSalvar">Criar</button></div>
+  </form>
+</dialog>
 
 <!-- ============ Câmera ============ -->
 <div class="modal-back modal-cam" id="camModal">

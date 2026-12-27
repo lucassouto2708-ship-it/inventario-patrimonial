@@ -1,4 +1,4 @@
-"""Junta o site inteiro em um único arquivo (plaqueta-offline.html), que abre com dois cliques.
+"""Junta o site inteiro em um único arquivo (inventario-patrimonial-offline.html), que abre com dois cliques.
 Uso: python empacotar.py
 """
 import base64
@@ -22,8 +22,8 @@ def main():
     html = re.sub(r'<script src="([^"]+)"></script>', lambda m: "<script>\n" + ler(m[1]) + "\n</script>", html)
 
     assert not re.search(r'(src|href)="(js|css|icones)/', html), "sobrou arquivo externo"
-    (BASE / "plaqueta-offline.html").write_text(html, encoding="utf-8", newline="\n")
-    print("plaqueta-offline.html:", len(html.encode()) // 1024, "KB")
+    (BASE / "inventario-patrimonial-offline.html").write_text(html, encoding="utf-8", newline="\n")
+    print("inventario-patrimonial-offline.html:", len(html.encode()) // 1024, "KB")
 
 
 if __name__ == "__main__":

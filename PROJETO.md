@@ -1,4 +1,6 @@
-# PROJETO: Plaqueta, inventário patrimonial (tombamento de bens)
+# PROJETO: Inventário Patrimonial (tombamento de bens)
+
+> O código usa `Plaqueta` como nome interno (`window.Plaqueta`, prefixo `plaqueta-`). Para o usuário, o nome é Inventário Patrimonial.
 
 > Documento de continuidade para outro desenvolvedor/agente. Leia este arquivo antes de mexer no código.
 
@@ -30,14 +32,14 @@ Veja a tabela do [README](README.md). Cada arquivo de `js/` é um script comum q
 
 1. Editar `index.html`, `css/app.css` ou `js/*.js`.
 2. `python testes/teste_sistema.py` e `python testes/teste_front.py` (os dois terminam com `TUDO OK`).
-3. `python empacotar.py` (regenera `plaqueta-offline.html`, que não se edita à mão).
+3. `python empacotar.py` (regenera `inventario-patrimonial-offline.html`, que não se edita à mão).
 4. Commit e push na `main`: o GitHub Pages publica sozinho.
 
 ## 4. Stack e restrições
 
 - **Vanilla JS**, sem React e sem etapa de build. Fonte Inter hospedada no projeto.
 - jsPDF 2.5.1 (UMD) em `js/jspdf.umd.min.js`, sem CDN.
-- Persistência: IndexedDB via promessas; tudo em `js/banco.js`, que expõe `Plaqueta.banco.carregar()` e `Plaqueta.banco.salvarTudo(lista)`.
+- Persistência: IndexedDB via promessas; tudo em `js/banco.js`, que expõe `Plaqueta.banco.carregar()` e `Plaqueta.banco.salvarTudo(records, inventarios)`.
 - Imagens: dataURL JPEG (~82–86%); compressão para máximo 1200px no upload/câmera.
 - Responsável por não quebrar: câmera em headless/bloqueada cai para “Carregar fotos do arquivo”; jsPDF ausente cai para `window.print()` (`printFallback`).
 
@@ -48,6 +50,7 @@ Bem salvo (`records` no IndexedDB):
 ```js
 {
   id: "string",
+  inventarioId: "string",       // inventário (câmara) a que o bem pertence
   relatorio: "string",          // vira título do PDF e parte do nome do arquivo
   data: "AAAA-MM-DD",           // Data da verificação; sem preenchimento automático
   setor: "string",
@@ -70,7 +73,9 @@ Foto:
 }
 ```
 
-Backup JSON: `{ app:"inventario-tombamento", versao:3, exportadoEm, records:[...] }`;
+Inventário (store `inventarios`, banco na versão 2): `{ id, nome, criadoEm }`. Bens sem inventário, de versões anteriores, entram no primeiro ao abrir.
+
+Backup JSON: `{ app:"inventario-tombamento", versao:4, exportadoEm, inventarios:[...], records:[...] }`; backups 1 a 3, sem `inventarios`, entram no inventário aberto;
 `normalizeFotos()` aceita também foto como string simples e backups antigos.
 
 ## 6. Regras visuais do PDF (já implementadas)
@@ -105,7 +110,7 @@ Próximo passo: back-end (login, banco e fotos na nuvem, sincronização). Troca
 
 ## 9. Armadilhas conhecidas
 
-- Nunca editar o `plaqueta-offline.html`: o `empacotar.py` sobrescreve.
+- Nunca editar o `inventario-patrimonial-offline.html`: o `empacotar.py` sobrescreve.
 - O endereço `github.io` é dividido com outros projetos da mesma conta: use sempre o prefixo `plaqueta-` em cache e localStorage.
 - Nunca guardar elementos da página dentro de `records` (foi a causa da perda de dados da v4).
 - O `crop` é aplicado sobre a imagem **original**; a rotação é aplicada depois, no PDF (`rotatedSrc`).

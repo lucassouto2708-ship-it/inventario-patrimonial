@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v6 (27/12/2026)
+
+- **Vários inventários no mesmo aparelho**, um por câmara: criar, trocar, renomear e excluir pela barra do topo. Lista, relatório e limpeza valem só para o inventário aberto.
+- Backup do inventário aberto ou de todos. Backups antigos continuam aceitos.
+- Botão para instalar como aplicativo, com orientação para iPhone.
+- Nome do sistema: Inventário Patrimonial.
+- Se o banco não abrir, o app avisa e não grava, para não apagar o que já existe.
+
 ## v5: Plaqueta (27/12/2026)
 
 - Front-end novo, pensado primeiro para o celular: abas Cadastrar, Bens e Backup, botão Salvar sempre visível, botões de 44px ou mais, tema claro e escuro.

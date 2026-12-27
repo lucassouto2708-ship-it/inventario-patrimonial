@@ -69,8 +69,8 @@ with sync_playwright() as p:
     preencher(g, 3); salvar(g); recarregar(g)
     ok("dados sobrevivem a PDF + salvar + recarregar", qtd(g) == 3, f"({qtd(g)} de 3)")
     ok("falha ao gravar desfaz tudo e mantém o que havia", g.evaluate("""async () => {
-        try { await Plaqueta.banco.salvarTudo([{id:'x', ruim: document.body}]); return false; } catch(e) {}
-        return (await Plaqueta.banco.carregar()).length === 3; }"""))
+        try { await Plaqueta.banco.salvarTudo([{id:'x', ruim: document.body}], []); return false; } catch(e) {}
+        const d = await Plaqueta.banco.carregar(); return d.records.length === 3 && d.inventarios.length === 1; }"""))
     c.close()
 
     # Larguras de celular

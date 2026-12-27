@@ -30,7 +30,7 @@
 /* ---------- Base ---------- */
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-html{scroll-padding-top:76px;scroll-padding-bottom:calc(var(--abas) + 84px);-webkit-text-size-adjust:100%}
+html{scroll-padding-top:124px;scroll-padding-bottom:calc(var(--abas) + 84px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--fundo);color:var(--tinta);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:break-word;padding-bottom:var(--abas)}
 h1,h2,h3,p{margin:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
@@ -55,6 +55,38 @@ input[type=file]{display:none}
 :root:has(> head > meta[content="light"][name="color-scheme"]) .btn-tema .so-escuro{display:none}
 :root:has(> head > meta[content="dark"][name="color-scheme"]) .btn-tema .so-claro{display:none}
 :root:has(> head > meta[content="dark"][name="color-scheme"]) .btn-tema .so-escuro{display:grid}
+
+.inv-barra{display:block;width:100%;border:0;border-top:1px solid rgb(255 255 255/.22);background:rgb(0 0 0/.16);color:#fff;padding:0;cursor:pointer;text-align:left}
+.inv-barra-dentro{max-width:1180px;margin:0 auto;padding:0 20px;min-height:46px;display:flex;align-items:center;gap:10px;font-size:15px}
+.inv-barra b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-trocar{flex:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.inv-barra:focus-visible{outline-offset:-4px}
+
+/* ---------- Instalar ---------- */
+.aviso-instalar{display:flex;align-items:center;gap:8px;max-width:1140px;margin:16px auto 0;padding:10px 8px 10px 16px;border-radius:8px;background:var(--cartao);border:1px solid var(--linha);font-size:15px;line-height:1.4}
+.aviso-instalar p{flex:1;min-width:0}
+.btn-fechar{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--apoio)}
+.instalar{border-top:1px solid var(--linha);padding:18px 20px 20px}
+.instalar h3{font-size:16px}
+.instalar p{margin:4px 0 14px;font-size:15px;color:var(--apoio);text-wrap:pretty}
+
+/* ---------- Inventários ---------- */
+dialog.modal{border:1px solid var(--linha);color:var(--tinta);margin:auto;max-height:min(640px,calc(100dvh - 32px));width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(8 14 21/.7)}
+.inv-topo{display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 8px 0}
+.modal .inv-topo h3{margin:0}
+.inv-lista{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--linha)}
+.inv-lista li{display:flex;align-items:center;border-bottom:1px solid var(--linha)}
+.inv-abrir{flex:1;min-width:0;min-height:60px;padding:8px 8px 8px 12px;border:0;border-left:4px solid transparent;background:none;text-align:left;cursor:pointer;line-height:1.35}
+.inv-abrir[aria-current]{border-left-color:var(--marca-texto);background:var(--suave)}
+.inv-abrir b,.inv-abrir span{display:block;overflow-wrap:anywhere}
+.inv-abrir span{font-size:14px;color:var(--apoio)}
+.inv-acao{flex:none;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--apoio)}
+.inv-acao.perigo{color:var(--perigo)}
+#invForm label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.inv-novo{display:flex;gap:10px}
+.inv-novo input{flex:1}
+.inv-novo input[aria-invalid=true]{border-color:var(--perigo);background:var(--perigo-fundo)}
 
 /* ---------- Estrutura ---------- */
 .tela{max-width:1180px;margin:0 auto;padding:24px 20px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -140,7 +172,7 @@ textarea{resize:vertical;display:block}
 .empty{border-top:1px solid var(--linha);padding:28px 20px;font-size:15px;color:var(--apoio);text-wrap:pretty}
 
 /* ---------- Backup ---------- */
-.pilha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;padding:0 20px 16px}
+.pilha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:10px;padding:0 20px 16px}
 .apagar{border-top:1px solid var(--linha);padding:8px 12px}
 
 /* ---------- Abas (celular) ---------- */
@@ -149,6 +181,8 @@ textarea{resize:vertical;display:block}
   .tela{grid-template-columns:minmax(0,1fr);padding:0;gap:0}
   .lateral{display:contents}
   .cartao{border:0;border-radius:0}
+  .aviso-instalar{margin:0;border-width:0 0 1px;border-radius:0;background:var(--suave)}
+  .instalar{padding-inline:16px}
   body{background:var(--cartao)}
   .cartao-topo{padding:16px}
   .grupo,.form-extra,.barra-salvar,.record-item,.empty{padding-inline:16px}
@@ -201,6 +235,8 @@ textarea{resize:vertical;display:block}
 
 /* Só com mouse: no toque o realce ficaria preso no botão */
 @media (hover:hover){
+  .inv-barra:hover{background:rgb(0 0 0/.28)}
+  .inv-abrir:hover,.inv-acao:hover,.btn-fechar:hover{background:var(--suave)}
   .btn-tema:hover{background:rgb(255 255 255/.14)}
   .btn-primary:hover{background:var(--marca-forte)}
   .btn-outline:hover{border-color:var(--marca-texto);color:var(--marca-texto)}

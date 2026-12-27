@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("plaqueta-tema")||"light dark"}catch(e){}</script>
-<title>Plaqueta: inventário patrimonial</title>
+<title>Inventário Patrimonial</title>
 <meta name="description" content="Cadastro de bens por setor, com fotos, relatório em PDF e backup. Funciona no celular e sem internet.">
 <meta name="theme-color" content="#1d4e89">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzFkNGU4OSIvPjxyZWN0IHg9Ijg2IiB5PSIxNDYiIHdpZHRoPSIzNDAiIGhlaWdodD0iMjIwIiByeD0iMzQiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjYiIGN5PSIyNTYiIHI9IjE0IiBmaWxsPSIjMWQ0ZTg5Ii8+PGNpcmNsZSBjeD0iMzg2IiBjeT0iMjU2IiByPSIxNCIgZmlsbD0iIzFkNGU4OSIvPjxwYXRoIGQ9Ik0xNzggMjAwdjExMk0yMTIgMjAwdjExMk0yMzYgMjAwdjExMk0yNzIgMjAwdjExMk0yOTggMjAwdjExMk0zMzQgMjAwdjExMiIgc3Ryb2tlPSIjMWQ0ZTg5IiBzdHJva2Utd2lkdGg9IjE1Ii8+PC9zdmc+Cg==" type="image/svg+xml">
@@ -42,7 +42,7 @@
 /* ---------- Base ---------- */
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-html{scroll-padding-top:76px;scroll-padding-bottom:calc(var(--abas) + 84px);-webkit-text-size-adjust:100%}
+html{scroll-padding-top:124px;scroll-padding-bottom:calc(var(--abas) + 84px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--fundo);color:var(--tinta);font:400 16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:break-word;padding-bottom:var(--abas)}
 h1,h2,h3,p{margin:0}
 button{font:inherit;color:inherit;touch-action:manipulation}
@@ -67,6 +67,38 @@ input[type=file]{display:none}
 :root:has(> head > meta[content="light"][name="color-scheme"]) .btn-tema .so-escuro{display:none}
 :root:has(> head > meta[content="dark"][name="color-scheme"]) .btn-tema .so-claro{display:none}
 :root:has(> head > meta[content="dark"][name="color-scheme"]) .btn-tema .so-escuro{display:grid}
+
+.inv-barra{display:block;width:100%;border:0;border-top:1px solid rgb(255 255 255/.22);background:rgb(0 0 0/.16);color:#fff;padding:0;cursor:pointer;text-align:left}
+.inv-barra-dentro{max-width:1180px;margin:0 auto;padding:0 20px;min-height:46px;display:flex;align-items:center;gap:10px;font-size:15px}
+.inv-barra b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-trocar{flex:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.inv-barra:focus-visible{outline-offset:-4px}
+
+/* ---------- Instalar ---------- */
+.aviso-instalar{display:flex;align-items:center;gap:8px;max-width:1140px;margin:16px auto 0;padding:10px 8px 10px 16px;border-radius:8px;background:var(--cartao);border:1px solid var(--linha);font-size:15px;line-height:1.4}
+.aviso-instalar p{flex:1;min-width:0}
+.btn-fechar{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--apoio)}
+.instalar{border-top:1px solid var(--linha);padding:18px 20px 20px}
+.instalar h3{font-size:16px}
+.instalar p{margin:4px 0 14px;font-size:15px;color:var(--apoio);text-wrap:pretty}
+
+/* ---------- Inventários ---------- */
+dialog.modal{border:1px solid var(--linha);color:var(--tinta);margin:auto;max-height:min(640px,calc(100dvh - 32px));width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(8 14 21/.7)}
+.inv-topo{display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 8px 0}
+.modal .inv-topo h3{margin:0}
+.inv-lista{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--linha)}
+.inv-lista li{display:flex;align-items:center;border-bottom:1px solid var(--linha)}
+.inv-abrir{flex:1;min-width:0;min-height:60px;padding:8px 8px 8px 12px;border:0;border-left:4px solid transparent;background:none;text-align:left;cursor:pointer;line-height:1.35}
+.inv-abrir[aria-current]{border-left-color:var(--marca-texto);background:var(--suave)}
+.inv-abrir b,.inv-abrir span{display:block;overflow-wrap:anywhere}
+.inv-abrir span{font-size:14px;color:var(--apoio)}
+.inv-acao{flex:none;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:6px;background:none;cursor:pointer;color:var(--apoio)}
+.inv-acao.perigo{color:var(--perigo)}
+#invForm label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.inv-novo{display:flex;gap:10px}
+.inv-novo input{flex:1}
+.inv-novo input[aria-invalid=true]{border-color:var(--perigo);background:var(--perigo-fundo)}
 
 /* ---------- Estrutura ---------- */
 .tela{max-width:1180px;margin:0 auto;padding:24px 20px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -152,7 +184,7 @@ textarea{resize:vertical;display:block}
 .empty{border-top:1px solid var(--linha);padding:28px 20px;font-size:15px;color:var(--apoio);text-wrap:pretty}
 
 /* ---------- Backup ---------- */
-.pilha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;padding:0 20px 16px}
+.pilha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:10px;padding:0 20px 16px}
 .apagar{border-top:1px solid var(--linha);padding:8px 12px}
 
 /* ---------- Abas (celular) ---------- */
@@ -161,6 +193,8 @@ textarea{resize:vertical;display:block}
   .tela{grid-template-columns:minmax(0,1fr);padding:0;gap:0}
   .lateral{display:contents}
   .cartao{border:0;border-radius:0}
+  .aviso-instalar{margin:0;border-width:0 0 1px;border-radius:0;background:var(--suave)}
+  .instalar{padding-inline:16px}
   body{background:var(--cartao)}
   .cartao-topo{padding:16px}
   .grupo,.form-extra,.barra-salvar,.record-item,.empty{padding-inline:16px}
@@ -213,6 +247,8 @@ textarea{resize:vertical;display:block}
 
 /* Só com mouse: no toque o realce ficaria preso no botão */
 @media (hover:hover){
+  .inv-barra:hover{background:rgb(0 0 0/.28)}
+  .inv-abrir:hover,.inv-acao:hover,.btn-fechar:hover{background:var(--suave)}
   .btn-tema:hover{background:rgb(255 255 255/.14)}
   .btn-primary:hover{background:var(--marca-forte)}
   .btn-outline:hover{border-color:var(--marca-texto);color:var(--marca-texto)}
@@ -262,6 +298,9 @@ textarea{resize:vertical;display:block}
     <symbol id="i-novo" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
     <symbol id="i-banco" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></symbol>
+    <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
     <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   </defs>
@@ -271,15 +310,24 @@ textarea{resize:vertical;display:block}
   <div class="topo-dentro">
     <svg class="marca" viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="1" width="38" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="14" r="1.8" fill="currentColor"/><circle cx="33.5" cy="14" r="1.8" fill="currentColor"/><path d="M12.5 8v12M16.5 8v12M19 8v12M23 8v12M27.5 8v12" stroke="currentColor" stroke-width="1.8"/></svg>
     <div class="topo-nome">
-      <h1>Plaqueta</h1>
-      <p>Inventário patrimonial</p>
+      <h1>Inventário Patrimonial</h1>
+      <p>Tombamento de bens</p>
     </div>
     <button type="button" class="btn-tema" id="btnTema">
       <span class="so-claro"><svg class="ic" aria-hidden="true"><use href="#i-lua"/></svg><span class="oculto">Usar tema escuro</span></span>
       <span class="so-escuro"><svg class="ic" aria-hidden="true"><use href="#i-sol"/></svg><span class="oculto">Usar tema claro</span></span>
     </button>
   </div>
+  <button type="button" class="inv-barra" id="btnInv" aria-haspopup="dialog">
+    <span class="inv-barra-dentro"><svg class="ic" aria-hidden="true"><use href="#i-pasta"/></svg><span class="oculto">Inventário aberto:</span><b id="invNome"></b><span class="inv-trocar">Inventários</span></span>
+  </button>
 </header>
+
+<aside class="aviso-instalar" id="avisoInstalar" hidden>
+  <p>Use como aplicativo no celular.<span class="dica-ios"> Toque em Compartilhar e em Adicionar à Tela de Início.</span></p>
+  <button type="button" class="btn btn-primary btn-instalar" hidden>Instalar</button>
+  <button type="button" class="btn-fechar" id="btnDispensar" aria-label="Dispensar aviso"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+</aside>
 
 <main class="tela">
   <!-- ============ Cadastrar ============ -->
@@ -366,13 +414,19 @@ textarea{resize:vertical;display:block}
     <!-- ============ Backup ============ -->
     <section class="cartao" data-secao="backup" aria-labelledby="tBackup">
       <div class="cartao-topo"><h2 id="tBackup">Backup</h2></div>
-      <p class="texto">Os bens ficam guardados só neste aparelho e neste navegador. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.</p>
+      <p class="texto">Os inventários ficam guardados só neste aparelho. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.</p>
       <div class="pilha">
-        <button type="button" class="btn btn-outline" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar backup (JSON)</button>
+        <button type="button" class="btn btn-outline" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Backup deste inventário</button>
+        <button type="button" class="btn btn-outline" id="btnBackupTodos"><svg class="ic" aria-hidden="true"><use href="#i-banco"/></svg>Backup de todos</button>
         <button type="button" class="btn btn-outline" id="btnRestore"><svg class="ic" aria-hidden="true"><use href="#i-restaurar"/></svg>Restaurar backup</button>
       </div>
       <div class="apagar">
-        <button type="button" class="btn-texto perigo" id="btnLimparRegistros"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg>Limpar bens salvos</button>
+        <button type="button" class="btn-texto perigo" id="btnLimparRegistros"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg>Limpar bens deste inventário</button>
+      </div>
+      <div class="instalar" id="cartaoInstalar" hidden>
+        <h3>Usar como aplicativo</h3>
+        <p>Fica na tela do celular e abre sem internet. Instale antes de começar a cadastrar.<span class="dica-ios"> No Safari, toque em Compartilhar e em Adicionar à Tela de Início.</span></p>
+        <button type="button" class="btn btn-primary btn-instalar" hidden>Instalar no aparelho</button>
       </div>
     </section>
   </div>
@@ -383,6 +437,16 @@ textarea{resize:vertical;display:block}
   <button type="button" data-ir="bens"><svg class="ic" aria-hidden="true"><use href="#i-lista"/></svg><span>Bens <b id="abaContador"></b></span></button>
   <button type="button" data-ir="backup"><svg class="ic" aria-hidden="true"><use href="#i-banco"/></svg>Backup</button>
 </nav>
+
+<!-- ============ Inventários ============ -->
+<dialog class="modal" id="dlgInv" closedby="any" aria-labelledby="tInv">
+  <div class="inv-topo"><h3 id="tInv">Inventários</h3><button type="button" class="btn-fechar" id="invFechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <ul class="inv-lista" id="invLista"></ul>
+  <form id="invForm" novalidate>
+    <label for="invCampo" id="invRotulo">Novo inventário</label>
+    <div class="inv-novo"><input type="text" id="invCampo" placeholder="Ex.: Câmara de Santa Rita" autocomplete="off"><button type="submit" class="btn btn-primary" id="invSalvar">Criar</button></div>
+  </form>
+</dialog>
 
 <!-- ============ Câmera ============ -->
 <div class="modal-back modal-cam" id="camModal">
@@ -875,43 +939,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
   /* Única porta de entrada e saída dos dados.
      Para ligar um servidor, troque só este arquivo e mantenha P.banco com
-     carregar() e salvarTudo(lista), ambos devolvendo Promise. */
+     carregar() -> { records, inventarios } e salvarTudo(records, inventarios),
+     ambos devolvendo Promise. Cada bem aponta para o seu inventário por inventarioId. */
   var STORAGE_KEY = "tombamento_bens_v2"; // versão antiga, em localStorage
 
   /* ---------- Banco local grátis: IndexedDB (sem cadastro) ---------- */
-  var DB_NAME="tombamento_bens_db", DB_STORE="bens";
+  var DB_NAME="tombamento_bens_db", DB_STORE="bens", DB_INV="inventarios";
   var dbPromise=null;
   function openDB(){
     if(dbPromise) return dbPromise;
     dbPromise=new Promise(function(resolve,reject){
-      var req=indexedDB.open(DB_NAME,1);
+      var req=indexedDB.open(DB_NAME,2);
       req.onupgradeneeded=function(e){
         var db=e.target.result;
         if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE,{keyPath:"id"});
+        if(!db.objectStoreNames.contains(DB_INV)) db.createObjectStore(DB_INV,{keyPath:"id"});
       };
-      req.onsuccess=function(e){ resolve(e.target.result); };
+      // Outra aba com a versão antiga segura a atualização do banco até ser fechada.
+      req.onblocked=function(){ P.util.toast("Feche as outras abas do Inventário Patrimonial para continuar.", "warn"); };
+      req.onsuccess=function(e){
+        var db=e.target.result;
+        db.onversionchange=function(){ db.close(); };
+        resolve(db);
+      };
       req.onerror=function(){ reject(req.error); };
     });
     return dbPromise;
   }
-  function dbPutAll(items){
+  function dbPutAll(items, inventarios){
     return openDB().then(function(db){
       return new Promise(function(resolve,reject){
-        var tx=db.transaction(DB_STORE,"readwrite");
-        var store=tx.objectStore(DB_STORE);
-        store.clear();
+        var tx=db.transaction([DB_STORE,DB_INV],"readwrite");
+        var store=tx.objectStore(DB_STORE), inv=tx.objectStore(DB_INV);
+        store.clear(); inv.clear();
         tx.oncomplete=function(){ resolve(); };
         tx.onerror=tx.onabort=function(){ reject(tx.error); };
         // Se um item falhar, desfaz também o clear(): o que já estava salvo não se perde.
-        try{ items.forEach(function(it){ store.put(it); }); }
+        try{
+          items.forEach(function(it){ store.put(it); });
+          inventarios.forEach(function(it){ inv.put(it); });
+        }
         catch(e){ tx.abort(); reject(e); }
       });
     });
   }
-  function dbGetAll(){
+  function dbGetAll(nome){
     return openDB().then(function(db){
       return new Promise(function(resolve,reject){
-        var rq=db.transaction(DB_STORE).objectStore(DB_STORE).getAll();
+        var rq=db.transaction(nome).objectStore(nome).getAll();
         rq.onsuccess=function(){ resolve(rq.result||[]); };
         rq.onerror=function(){ reject(rq.error); };
       });
@@ -937,19 +1012,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if(!raw) return Promise.resolve();
       var old=normalizeRecords(JSON.parse(raw));
       if(!old.length) return Promise.resolve();
-      return dbGetAll().then(function(existing){
+      return dbGetAll(DB_STORE).then(function(existing){
         if(existing && existing.length) return;
-        return dbPutAll(old);
+        return dbPutAll(old, []);
       }).then(function(){
         try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
       });
     }catch(e){ return Promise.resolve(); }
   }
   async function initStorage(){
-    try{
-      await migrateLegacy();
-      return normalizeRecords(await dbGetAll());
-    }catch(e){ return []; }
+    await migrateLegacy();
+    return { records:normalizeRecords(await dbGetAll(DB_STORE)), inventarios:await dbGetAll(DB_INV) };
   }
 
   P.banco={ carregar:initStorage, salvarTudo:dbPutAll, normalizeFotos:normalizeFotos };
@@ -1246,7 +1319,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var $=U.$, uid=U.uid, toast=U.toast, escapeHtml=U.escapeHtml, fmtBR=U.fmtBR, fileStamp=U.fileStamp;
   var normalizeFotos=P.banco.normalizeFotos, generatePdf=P.relatorio.gerarPdf;
 
-  var records = [];
+  var records = [];           // bens de todos os inventários
+  var inventarios = [];       // {id, nome, criadoEm}
+  var inventarioAtual = null; // id do inventário aberto
+  var carregado = false;
+  try{ inventarioAtual=localStorage.getItem("plaqueta-inventario"); }catch(e){}
   var editingId = null;
   var currentFotos = []; // {src, desc, rot}
 
@@ -1255,8 +1332,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var recordList=$("recordList"), emptyState=$("emptyState"), recordCount=$("recordCount");
   var editBadge=$("editBadge");
 
+  function acharInventario(id){ return inventarios.find(function(x){ return x.id===id; }); }
+  function doInventario(id){
+    id=id||inventarioAtual;
+    return records.filter(function(r){ return r.inventarioId===id; });
+  }
+
   function persist(){
-    P.banco.salvarTudo(records).catch(function(){
+    // Sem ter lido o banco, gravar apagaria o que está nele.
+    if(!carregado){ toast("Os dados não foram abertos. Recarregue a página antes de salvar.", "error"); return; }
+    P.banco.salvarTudo(records, inventarios).catch(function(){
       toast("Não foi possível salvar no banco local. Baixe o backup JSON.", "warn");
     });
   }
@@ -1498,11 +1583,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   /* ---------- Lista de bens ---------- */
   function render(){
     recordList.innerHTML="";
-    recordCount.textContent=records.length+(records.length===1?" bem":" bens");
-    $("abaContador").textContent=records.length||"";
-    emptyState.style.display = records.length ? "none" : "block";
+    var lista=doInventario();
+    recordCount.textContent=lista.length+(lista.length===1?" bem":" bens");
+    $("abaContador").textContent=lista.length||"";
+    emptyState.style.display = lista.length ? "none" : "block";
 
-    records.forEach(function(r){
+    lista.forEach(function(r){
       var li=document.createElement("li");
       li.className="record-item";
 
@@ -1598,7 +1684,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       toast("Registro atualizado.");
     }else{
       records.push({
-        id:uid(), relatorio:v.relatorio, data:v.data, setor:v.setor,
+        id:uid(), inventarioId:inventarioAtual, relatorio:v.relatorio, data:v.data, setor:v.setor,
         plaqueta:v.plaqueta, descricao:v.descricao, fotos:fotosOut,
         criadoEm:new Date().toISOString()
       });
@@ -1691,77 +1777,277 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   });
 
   $("btnPdfAll").addEventListener("click", function(){
-    if(!records.length){ toast("Não há bens salvos para gerar o relatório.", "warn"); return; }
-    generatePdf(records);
+    var lista=doInventario();
+    if(!lista.length){ toast("Não há bens salvos para gerar o relatório.", "warn"); return; }
+    generatePdf(lista);
   });
 
   $("btnLimparRegistros").addEventListener("click", function(){
-    if(!records.length){ toast("Não há bens salvos para limpar."); return; }
-    if(!confirm("Apagar TODOS os "+records.length+" bens salvos da lista? Se ainda precisar deles, baixe antes o backup (JSON). Essa ação não pode ser desfeita.")) return;
-    records=[];
+    var lista=doInventario();
+    if(!lista.length){ toast("Não há bens salvos para limpar."); return; }
+    if(!confirm("Apagar TODOS os "+lista.length+" bens salvos de \""+acharInventario(inventarioAtual).nome+"\"? Se ainda precisar deles, baixe antes o backup (JSON). Essa ação não pode ser desfeita.")) return;
+    records=records.filter(function(r){ return r.inventarioId!==inventarioAtual; });
     persist(); render();
     if(editingId){ editingId=null; editBadge.classList.remove("show"); }
     toast("Lista de bens salvos esvaziada.");
   });
 
+  /* ---------- Inventários (um por câmara, prefeitura ou levantamento) ---------- */
+  var dlgInv=$("dlgInv"), renomeando=null;
+
+  function novoInventario(nome){
+    return { id:uid(), nome:nome, criadoEm:new Date().toISOString() };
+  }
+  // Garante ao menos um inventário e que todo bem pertença a um deles (dados de versões anteriores).
+  function arrumarInventarios(){
+    var mudou=false;
+    if(!inventarios.length){
+      var antigo=records.find(function(r){ return r.relatorio; });
+      inventarios.push(novoInventario(antigo?antigo.relatorio:"Inventário 1")); mudou=true;
+    }
+    records.forEach(function(r){
+      if(!acharInventario(r.inventarioId)){ r.inventarioId=inventarios[0].id; mudou=true; }
+    });
+    if(!acharInventario(inventarioAtual)) inventarioAtual=inventarios[0].id;
+    return mudou;
+  }
+  function mostrarInventarioAtual(){
+    $("invNome").textContent=acharInventario(inventarioAtual).nome;
+    try{ localStorage.setItem("plaqueta-inventario", inventarioAtual); }catch(e){}
+  }
+  function podeTrocar(){
+    var rascunho=editingId || fPlaqueta.value || fDescricao.value || currentFotos.length;
+    return !rascunho || confirm("O bem que está na tela ainda não foi salvo. Sair deste inventário mesmo assim?");
+  }
+  function abrirInventario(id){
+    inventarioAtual=id;
+    clearAll();
+    // Repete o que foi usado por último neste inventário; se for novo, usa o nome dele no relatório.
+    var ultimo=doInventario().slice(-1)[0];
+    fRelatorio.value=ultimo?ultimo.relatorio:acharInventario(id).nome;
+    grpSetor.open=true;
+    mostrarInventarioAtual(); render();
+  }
+
+  function formInventario(inv){
+    renomeando=inv?inv.id:null;
+    $("invRotulo").textContent=inv?"Novo nome":"Novo inventário";
+    $("invSalvar").textContent=inv?"Salvar nome":"Criar";
+    $("invCampo").value=inv?inv.nome:"";
+    $("invCampo").removeAttribute("aria-invalid");
+    if(inv) $("invCampo").focus();
+  }
+  function renderInventarios(){
+    var ul=$("invLista");
+    ul.innerHTML="";
+    inventarios.forEach(function(inv){
+      var n=doInventario(inv.id).length;
+      var li=document.createElement("li");
+      var abrir=document.createElement("button");
+      abrir.type="button"; abrir.className="inv-abrir";
+      if(inv.id===inventarioAtual) abrir.setAttribute("aria-current","true");
+      var nome=document.createElement("b"); nome.textContent=inv.nome;
+      var info=document.createElement("span");
+      info.textContent=n+(n===1?" bem":" bens")+(inv.id===inventarioAtual?" · aberto":"");
+      abrir.appendChild(nome); abrir.appendChild(info);
+      abrir.addEventListener("click", function(){
+        if(inv.id!==inventarioAtual){
+          if(!podeTrocar()) return;
+          abrirInventario(inv.id);
+        }
+        dlgInv.close();
+      });
+      function botao(rotulo, icone, cls, acao){
+        var b=document.createElement("button");
+        b.type="button"; b.className="inv-acao "+cls; b.title=rotulo;
+        b.setAttribute("aria-label", rotulo+" "+inv.nome);
+        b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#'+icone+'"/></svg>';
+        b.addEventListener("click", acao);
+        return b;
+      }
+      li.appendChild(abrir);
+      li.appendChild(botao("Renomear","i-editar","",function(){ formInventario(inv); }));
+      li.appendChild(botao("Excluir","i-lixo","perigo",function(){ excluirInventario(inv, n); }));
+      ul.appendChild(li);
+    });
+  }
+  function excluirInventario(inv, n){
+    if(!confirm("Excluir o inventário \""+inv.nome+"\""+(n?" e os "+n+" bem(ns) dele? Se ainda precisar, baixe antes o backup.":"?")+" Essa ação não pode ser desfeita.")) return;
+    var eraAtual=inv.id===inventarioAtual;
+    records=records.filter(function(r){ return r.inventarioId!==inv.id; });
+    inventarios=inventarios.filter(function(x){ return x.id!==inv.id; });
+    arrumarInventarios();
+    if(eraAtual) abrirInventario(inventarioAtual);
+    persist(); renderInventarios(); formInventario(null);
+  }
+  $("btnInv").addEventListener("click", function(){
+    formInventario(null); renderInventarios(); dlgInv.showModal();
+  });
+  $("invFechar").addEventListener("click", function(){ dlgInv.close(); });
+  // Safari ainda não fecha com toque fora (closedby).
+  if(!("closedBy" in HTMLDialogElement.prototype)){
+    dlgInv.addEventListener("click", function(e){
+      if(e.target!==dlgInv) return;
+      var r=dlgInv.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlgInv.close();
+    });
+  }
+  $("invForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var nome=$("invCampo").value.trim();
+    if(!nome){ $("invCampo").setAttribute("aria-invalid","true"); $("invCampo").focus(); return; }
+    if(renomeando){
+      acharInventario(renomeando).nome=nome;
+      persist(); mostrarInventarioAtual(); renderInventarios(); formInventario(null);
+      return;
+    }
+    if(!podeTrocar()) return;
+    var inv=novoInventario(nome);
+    inventarios.push(inv);
+    abrirInventario(inv.id); persist(); irPara("cadastro"); dlgInv.close();
+    toast("Inventário criado. Os próximos bens entram nele.");
+  });
+
   /* ---------- Backup: exportar / restaurar ---------- */
-  $("btnBackup").addEventListener("click", function(){
-    if(!records.length){ toast("Não há bens para backup.", "warn"); return; }
-    var payload={ app:"inventario-tombamento", versao:3, exportadoEm:new Date().toISOString(), records:records };
+  function baixarBackup(lista, invs, nome){
+    if(!lista.length){ toast("Não há bens para backup.", "warn"); return; }
+    var payload={ app:"inventario-tombamento", versao:4, exportadoEm:new Date().toISOString(), inventarios:invs, records:lista };
     var blob=new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="backup-inventario-"+fileStamp()+".json";
+    a.download="backup-"+nome+"-"+fileStamp()+".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
-    toast("Backup JSON baixado ("+records.length+" bem(ns)).");
+    toast("Backup JSON baixado ("+lista.length+" bem(ns)).");
+  }
+  $("btnBackup").addEventListener("click", function(){
+    var inv=acharInventario(inventarioAtual);
+    var nome=inv.nome.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+    baixarBackup(doInventario(), [inv], nome||"inventario");
   });
+  $("btnBackupTodos").addEventListener("click", function(){ baixarBackup(records, inventarios, "todos-inventarios"); });
 
-  $("btnRestore").addEventListener("click", function(){ $("fileRestore").click(); });
+  function lerBens(arr){
+    return arr.filter(function(x){
+      return x && typeof x==="object" && (x.plaqueta||x.setor||x.descricao);
+    }).map(function(x){
+      return {
+        id: x.id || uid(),
+        inventarioId: x.inventarioId || "",
+        relatorio: x.relatorio || "",
+        data: x.data || "",
+        setor: x.setor || "",
+        plaqueta: x.plaqueta || "",
+        descricao: x.descricao || "",
+        fotos: normalizeFotos(Array.isArray(x.fotos)?x.fotos:(x.foto?[x.foto]:[])),
+        criadoEm: x.criadoEm || new Date().toISOString()
+      };
+    });
+  }
+  // Troca os bens de um inventário. Se um id já for de outro inventário, gera um novo para não sobrescrever.
+  function trocarBens(invId, bens){
+    records=records.filter(function(r){ return r.inventarioId!==invId; });
+    var usados={};
+    records.forEach(function(r){ usados[r.id]=true; });
+    bens.forEach(function(b){
+      if(usados[b.id]) b.id=uid();
+      usados[b.id]=true;
+      b.inventarioId=invId;
+      records.push(b);
+    });
+  }
+  function restaurar(data){
+    var arr = Array.isArray(data) ? data : (Array.isArray(data.records)?data.records:null);
+    if(!arr) throw new Error("formato");
+    var valid=lerBens(arr);
+    if(!valid.length) throw new Error("vazio");
+    var invs=(Array.isArray(data.inventarios)?data.inventarios:[]).filter(function(x){ return x && x.id && x.nome; })
+      .map(function(x){ return { id:String(x.id), nome:String(x.nome), criadoEm:x.criadoEm||new Date().toISOString() }; });
+    var primeiro=null, total=0;
+
+    if(!invs.length){
+      // Backup antigo, sem inventários: entra no que está aberto, como sempre foi.
+      var atuais=doInventario().length;
+      if(atuais && !confirm("O backup contém "+valid.length+" bem(ns). Substituir os "+atuais+" atuais de \""+acharInventario(inventarioAtual).nome+"\"?")){
+        toast("Restauração cancelada."); return;
+      }
+      trocarBens(inventarioAtual, valid);
+      primeiro=inventarioAtual; total=valid.length;
+    }else{
+      invs.forEach(function(inv, i){
+        var bens=valid.filter(function(b){
+          return b.inventarioId===inv.id || (i===0 && !invs.some(function(x){ return x.id===b.inventarioId; }));
+        });
+        var ja=acharInventario(inv.id), n=ja?doInventario(inv.id).length:0;
+        if(n && !confirm("O inventário \""+ja.nome+"\" já está neste aparelho com "+n+" bem(ns). Substituir pelos "+bens.length+" do backup?")) return;
+        if(ja) ja.nome=inv.nome; else inventarios.push(inv);
+        trocarBens(inv.id, bens);
+        primeiro=primeiro||inv.id; total+=bens.length;
+      });
+      if(!primeiro){ toast("Restauração cancelada."); return; }
+    }
+    abrirInventario(primeiro); persist();
+    toast("Backup restaurado: "+total+" bem(ns).");
+  }
+
+  $("btnRestore").addEventListener("click", function(){
+    if(podeTrocar()) $("fileRestore").click();
+  });
   $("fileRestore").addEventListener("change", function(e){
     var file=e.target.files && e.target.files[0];
     if(!file) return;
     var reader=new FileReader();
     reader.onload=function(){
-      try{
-        var data=JSON.parse(reader.result);
-        var arr = Array.isArray(data) ? data : (Array.isArray(data.records)?data.records:null);
-        if(!arr) throw new Error("formato");
-        var valid=arr.filter(function(x){
-          return x && typeof x==="object" && (x.plaqueta||x.setor||x.descricao);
-        }).map(function(x){
-          return {
-            id: x.id || uid(),
-            relatorio: x.relatorio || "",
-            data: x.data || "",
-            setor: x.setor || "",
-            plaqueta: x.plaqueta || "",
-            descricao: x.descricao || "",
-            fotos: normalizeFotos(Array.isArray(x.fotos)?x.fotos:(x.foto?[x.foto]:[])),
-            criadoEm: x.criadoEm || new Date().toISOString()
-          };
-        });
-        if(!valid.length) throw new Error("vazio");
-        if(records.length && !confirm("O backup contém "+valid.length+" bem(ns). Substituir os "+records.length+" atuais?")){
-          toast("Restauração cancelada."); return;
-        }
-        records=valid;
-        persist(); render(); clearForNext();
-        toast("Backup restaurado: "+valid.length+" bem(ns).");
-      }catch(err){
-        toast("Arquivo inválido. Escolha um backup JSON gerado por este sistema.", "error");
-      }
+      try{ restaurar(JSON.parse(reader.result)); }
+      catch(err){ toast("Arquivo inválido. Escolha um backup JSON gerado por este sistema.", "error"); }
       e.target.value="";
     };
     reader.readAsText(file);
   });
 
+  /* ---------- Instalar como aplicativo ---------- */
+  var pedidoInstalar=null;
+  var instalado=window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+  var ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  function mostrarInstalar(){
+    var pode=!instalado && (pedidoInstalar || ehIOS), dispensado=false;
+    try{ dispensado=localStorage.getItem("plaqueta-instalar")==="nao"; }catch(e){}
+    $("avisoInstalar").hidden=!pode || dispensado;
+    $("cartaoInstalar").hidden=!pode;
+    document.querySelectorAll(".btn-instalar").forEach(function(b){ b.hidden=!pedidoInstalar; });
+    document.querySelectorAll(".dica-ios").forEach(function(d){ d.hidden=!!pedidoInstalar; });
+  }
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); pedidoInstalar=e; mostrarInstalar(); });
+  window.addEventListener("appinstalled", function(){ instalado=true; pedidoInstalar=null; mostrarInstalar(); });
+  document.querySelectorAll(".btn-instalar").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(!pedidoInstalar) return;
+      pedidoInstalar.prompt(); // cada pedido só pode ser usado uma vez
+      pedidoInstalar=null; mostrarInstalar();
+    });
+  });
+  $("btnDispensar").addEventListener("click", function(){
+    try{ localStorage.setItem("plaqueta-instalar","nao"); }catch(e){}
+    $("avisoInstalar").hidden=true;
+  });
+  mostrarInstalar();
+  // Instalado: pede ao navegador para não apagar os inventários quando faltar espaço.
+  if(instalado && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+
   /* ---------- Init ---------- */
   window.__app={
     getRecords:function(){ return records; },
-    resetBanco:function(){ records=[]; return P.banco.salvarTudo([]).then(function(){ render(); }); }
+    getInventarios:function(){ return inventarios; },
+    resetBanco:function(){ records=[]; return P.banco.salvarTudo([], inventarios).then(function(){ render(); }); }
   };
-  P.banco.carregar().then(function(lista){ records=lista; render(); renderGallery(); });
+  P.banco.carregar().then(function(d){
+    records=d.records; inventarios=d.inventarios; carregado=true;
+    inventarios.sort(function(a,b){ return a.criadoEm<b.criadoEm?-1:1; });
+    if(arrumarInventarios() && records.length) persist();
+  }).catch(function(){
+    arrumarInventarios();
+    toast("Não foi possível abrir os dados salvos. Recarregue a página.", "error");
+  }).then(function(){ mostrarInventarioAtual(); render(); renderGallery(); });
 
   /* ---------- Tema claro/escuro ---------- */
   $("btnTema").addEventListener("click", function(){

@@ -1,11 +1,11 @@
 /* Guarda o app para abrir sem internet. Rede primeiro: com sinal, sempre a versão nova.
    Só cuida dos arquivos do site; os bens ficam no IndexedDB. */
-var CACHE = "plaqueta-1";
+var CACHE = "plaqueta-2";
 var ARQUIVOS = ["./", "css/app.css", "fontes/inter.woff2", "js/jspdf.umd.min.js", "js/util.js", "js/banco.js",
   "js/relatorio.js", "js/app.js", "icones/icone.svg", "icones/icone-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ARQUIVOS); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ARQUIVOS.map(function(a){ return new Request(a, {cache:"reload"}); })); }).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function(e){
   // O endereço github.io é dividido com outros projetos: apaga só os caches deste app.
@@ -15,7 +15,8 @@ self.addEventListener("activate", function(e){
 });
 self.addEventListener("fetch", function(e){
   if(e.request.method!=="GET" || new URL(e.request.url).origin!==location.origin) return;
-  e.respondWith(fetch(e.request).then(function(r){
+  // no-cache: confere com o servidor, para não misturar arquivos de versões diferentes.
+  e.respondWith(fetch(e.request, {cache:"no-cache"}).then(function(r){
     if(r.ok){ var copia=r.clone(); e.waitUntil(caches.open(CACHE).then(function(c){ return c.put(e.request, copia); })); }
     return r;
   }).catch(function(){ return caches.match(e.request, {ignoreSearch:true}).then(function(r){ return r || Response.error(); }); }));

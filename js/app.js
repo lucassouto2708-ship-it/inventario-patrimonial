@@ -8,7 +8,11 @@
   var $=U.$, uid=U.uid, toast=U.toast, escapeHtml=U.escapeHtml, fmtBR=U.fmtBR, fileStamp=U.fileStamp;
   var normalizeFotos=P.banco.normalizeFotos, generatePdf=P.relatorio.gerarPdf;
 
-  var records = [];
+  var records = [];           // bens de todos os inventários
+  var inventarios = [];       // {id, nome, criadoEm}
+  var inventarioAtual = null; // id do inventário aberto
+  var carregado = false;
+  try{ inventarioAtual=localStorage.getItem("plaqueta-inventario"); }catch(e){}
   var editingId = null;
   var currentFotos = []; // {src, desc, rot}
 
@@ -17,8 +21,16 @@
   var recordList=$("recordList"), emptyState=$("emptyState"), recordCount=$("recordCount");
   var editBadge=$("editBadge");
 
+  function acharInventario(id){ return inventarios.find(function(x){ return x.id===id; }); }
+  function doInventario(id){
+    id=id||inventarioAtual;
+    return records.filter(function(r){ return r.inventarioId===id; });
+  }
+
   function persist(){
-    P.banco.salvarTudo(records).catch(function(){
+    // Sem ter lido o banco, gravar apagaria o que está nele.
+    if(!carregado){ toast("Os dados não foram abertos. Recarregue a página antes de salvar.", "error"); return; }
+    P.banco.salvarTudo(records, inventarios).catch(function(){
       toast("Não foi possível salvar no banco local. Baixe o backup JSON.", "warn");
     });
   }
@@ -260,11 +272,12 @@
   /* ---------- Lista de bens ---------- */
   function render(){
     recordList.innerHTML="";
-    recordCount.textContent=records.length+(records.length===1?" bem":" bens");
-    $("abaContador").textContent=records.length||"";
-    emptyState.style.display = records.length ? "none" : "block";
+    var lista=doInventario();
+    recordCount.textContent=lista.length+(lista.length===1?" bem":" bens");
+    $("abaContador").textContent=lista.length||"";
+    emptyState.style.display = lista.length ? "none" : "block";
 
-    records.forEach(function(r){
+    lista.forEach(function(r){
       var li=document.createElement("li");
       li.className="record-item";
 
@@ -360,7 +373,7 @@
       toast("Registro atualizado.");
     }else{
       records.push({
-        id:uid(), relatorio:v.relatorio, data:v.data, setor:v.setor,
+        id:uid(), inventarioId:inventarioAtual, relatorio:v.relatorio, data:v.data, setor:v.setor,
         plaqueta:v.plaqueta, descricao:v.descricao, fotos:fotosOut,
         criadoEm:new Date().toISOString()
       });
@@ -453,77 +466,277 @@
   });
 
   $("btnPdfAll").addEventListener("click", function(){
-    if(!records.length){ toast("Não há bens salvos para gerar o relatório.", "warn"); return; }
-    generatePdf(records);
+    var lista=doInventario();
+    if(!lista.length){ toast("Não há bens salvos para gerar o relatório.", "warn"); return; }
+    generatePdf(lista);
   });
 
   $("btnLimparRegistros").addEventListener("click", function(){
-    if(!records.length){ toast("Não há bens salvos para limpar."); return; }
-    if(!confirm("Apagar TODOS os "+records.length+" bens salvos da lista? Se ainda precisar deles, baixe antes o backup (JSON). Essa ação não pode ser desfeita.")) return;
-    records=[];
+    var lista=doInventario();
+    if(!lista.length){ toast("Não há bens salvos para limpar."); return; }
+    if(!confirm("Apagar TODOS os "+lista.length+" bens salvos de \""+acharInventario(inventarioAtual).nome+"\"? Se ainda precisar deles, baixe antes o backup (JSON). Essa ação não pode ser desfeita.")) return;
+    records=records.filter(function(r){ return r.inventarioId!==inventarioAtual; });
     persist(); render();
     if(editingId){ editingId=null; editBadge.classList.remove("show"); }
     toast("Lista de bens salvos esvaziada.");
   });
 
+  /* ---------- Inventários (um por câmara, prefeitura ou levantamento) ---------- */
+  var dlgInv=$("dlgInv"), renomeando=null;
+
+  function novoInventario(nome){
+    return { id:uid(), nome:nome, criadoEm:new Date().toISOString() };
+  }
+  // Garante ao menos um inventário e que todo bem pertença a um deles (dados de versões anteriores).
+  function arrumarInventarios(){
+    var mudou=false;
+    if(!inventarios.length){
+      var antigo=records.find(function(r){ return r.relatorio; });
+      inventarios.push(novoInventario(antigo?antigo.relatorio:"Inventário 1")); mudou=true;
+    }
+    records.forEach(function(r){
+      if(!acharInventario(r.inventarioId)){ r.inventarioId=inventarios[0].id; mudou=true; }
+    });
+    if(!acharInventario(inventarioAtual)) inventarioAtual=inventarios[0].id;
+    return mudou;
+  }
+  function mostrarInventarioAtual(){
+    $("invNome").textContent=acharInventario(inventarioAtual).nome;
+    try{ localStorage.setItem("plaqueta-inventario", inventarioAtual); }catch(e){}
+  }
+  function podeTrocar(){
+    var rascunho=editingId || fPlaqueta.value || fDescricao.value || currentFotos.length;
+    return !rascunho || confirm("O bem que está na tela ainda não foi salvo. Sair deste inventário mesmo assim?");
+  }
+  function abrirInventario(id){
+    inventarioAtual=id;
+    clearAll();
+    // Repete o que foi usado por último neste inventário; se for novo, usa o nome dele no relatório.
+    var ultimo=doInventario().slice(-1)[0];
+    fRelatorio.value=ultimo?ultimo.relatorio:acharInventario(id).nome;
+    grpSetor.open=true;
+    mostrarInventarioAtual(); render();
+  }
+
+  function formInventario(inv){
+    renomeando=inv?inv.id:null;
+    $("invRotulo").textContent=inv?"Novo nome":"Novo inventário";
+    $("invSalvar").textContent=inv?"Salvar nome":"Criar";
+    $("invCampo").value=inv?inv.nome:"";
+    $("invCampo").removeAttribute("aria-invalid");
+    if(inv) $("invCampo").focus();
+  }
+  function renderInventarios(){
+    var ul=$("invLista");
+    ul.innerHTML="";
+    inventarios.forEach(function(inv){
+      var n=doInventario(inv.id).length;
+      var li=document.createElement("li");
+      var abrir=document.createElement("button");
+      abrir.type="button"; abrir.className="inv-abrir";
+      if(inv.id===inventarioAtual) abrir.setAttribute("aria-current","true");
+      var nome=document.createElement("b"); nome.textContent=inv.nome;
+      var info=document.createElement("span");
+      info.textContent=n+(n===1?" bem":" bens")+(inv.id===inventarioAtual?" · aberto":"");
+      abrir.appendChild(nome); abrir.appendChild(info);
+      abrir.addEventListener("click", function(){
+        if(inv.id!==inventarioAtual){
+          if(!podeTrocar()) return;
+          abrirInventario(inv.id);
+        }
+        dlgInv.close();
+      });
+      function botao(rotulo, icone, cls, acao){
+        var b=document.createElement("button");
+        b.type="button"; b.className="inv-acao "+cls; b.title=rotulo;
+        b.setAttribute("aria-label", rotulo+" "+inv.nome);
+        b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#'+icone+'"/></svg>';
+        b.addEventListener("click", acao);
+        return b;
+      }
+      li.appendChild(abrir);
+      li.appendChild(botao("Renomear","i-editar","",function(){ formInventario(inv); }));
+      li.appendChild(botao("Excluir","i-lixo","perigo",function(){ excluirInventario(inv, n); }));
+      ul.appendChild(li);
+    });
+  }
+  function excluirInventario(inv, n){
+    if(!confirm("Excluir o inventário \""+inv.nome+"\""+(n?" e os "+n+" bem(ns) dele? Se ainda precisar, baixe antes o backup.":"?")+" Essa ação não pode ser desfeita.")) return;
+    var eraAtual=inv.id===inventarioAtual;
+    records=records.filter(function(r){ return r.inventarioId!==inv.id; });
+    inventarios=inventarios.filter(function(x){ return x.id!==inv.id; });
+    arrumarInventarios();
+    if(eraAtual) abrirInventario(inventarioAtual);
+    persist(); renderInventarios(); formInventario(null);
+  }
+  $("btnInv").addEventListener("click", function(){
+    formInventario(null); renderInventarios(); dlgInv.showModal();
+  });
+  $("invFechar").addEventListener("click", function(){ dlgInv.close(); });
+  // Safari ainda não fecha com toque fora (closedby).
+  if(!("closedBy" in HTMLDialogElement.prototype)){
+    dlgInv.addEventListener("click", function(e){
+      if(e.target!==dlgInv) return;
+      var r=dlgInv.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlgInv.close();
+    });
+  }
+  $("invForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var nome=$("invCampo").value.trim();
+    if(!nome){ $("invCampo").setAttribute("aria-invalid","true"); $("invCampo").focus(); return; }
+    if(renomeando){
+      acharInventario(renomeando).nome=nome;
+      persist(); mostrarInventarioAtual(); renderInventarios(); formInventario(null);
+      return;
+    }
+    if(!podeTrocar()) return;
+    var inv=novoInventario(nome);
+    inventarios.push(inv);
+    abrirInventario(inv.id); persist(); irPara("cadastro"); dlgInv.close();
+    toast("Inventário criado. Os próximos bens entram nele.");
+  });
+
   /* ---------- Backup: exportar / restaurar ---------- */
-  $("btnBackup").addEventListener("click", function(){
-    if(!records.length){ toast("Não há bens para backup.", "warn"); return; }
-    var payload={ app:"inventario-tombamento", versao:3, exportadoEm:new Date().toISOString(), records:records };
+  function baixarBackup(lista, invs, nome){
+    if(!lista.length){ toast("Não há bens para backup.", "warn"); return; }
+    var payload={ app:"inventario-tombamento", versao:4, exportadoEm:new Date().toISOString(), inventarios:invs, records:lista };
     var blob=new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="backup-inventario-"+fileStamp()+".json";
+    a.download="backup-"+nome+"-"+fileStamp()+".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
-    toast("Backup JSON baixado ("+records.length+" bem(ns)).");
+    toast("Backup JSON baixado ("+lista.length+" bem(ns)).");
+  }
+  $("btnBackup").addEventListener("click", function(){
+    var inv=acharInventario(inventarioAtual);
+    var nome=inv.nome.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+    baixarBackup(doInventario(), [inv], nome||"inventario");
   });
+  $("btnBackupTodos").addEventListener("click", function(){ baixarBackup(records, inventarios, "todos-inventarios"); });
 
-  $("btnRestore").addEventListener("click", function(){ $("fileRestore").click(); });
+  function lerBens(arr){
+    return arr.filter(function(x){
+      return x && typeof x==="object" && (x.plaqueta||x.setor||x.descricao);
+    }).map(function(x){
+      return {
+        id: x.id || uid(),
+        inventarioId: x.inventarioId || "",
+        relatorio: x.relatorio || "",
+        data: x.data || "",
+        setor: x.setor || "",
+        plaqueta: x.plaqueta || "",
+        descricao: x.descricao || "",
+        fotos: normalizeFotos(Array.isArray(x.fotos)?x.fotos:(x.foto?[x.foto]:[])),
+        criadoEm: x.criadoEm || new Date().toISOString()
+      };
+    });
+  }
+  // Troca os bens de um inventário. Se um id já for de outro inventário, gera um novo para não sobrescrever.
+  function trocarBens(invId, bens){
+    records=records.filter(function(r){ return r.inventarioId!==invId; });
+    var usados={};
+    records.forEach(function(r){ usados[r.id]=true; });
+    bens.forEach(function(b){
+      if(usados[b.id]) b.id=uid();
+      usados[b.id]=true;
+      b.inventarioId=invId;
+      records.push(b);
+    });
+  }
+  function restaurar(data){
+    var arr = Array.isArray(data) ? data : (Array.isArray(data.records)?data.records:null);
+    if(!arr) throw new Error("formato");
+    var valid=lerBens(arr);
+    if(!valid.length) throw new Error("vazio");
+    var invs=(Array.isArray(data.inventarios)?data.inventarios:[]).filter(function(x){ return x && x.id && x.nome; })
+      .map(function(x){ return { id:String(x.id), nome:String(x.nome), criadoEm:x.criadoEm||new Date().toISOString() }; });
+    var primeiro=null, total=0;
+
+    if(!invs.length){
+      // Backup antigo, sem inventários: entra no que está aberto, como sempre foi.
+      var atuais=doInventario().length;
+      if(atuais && !confirm("O backup contém "+valid.length+" bem(ns). Substituir os "+atuais+" atuais de \""+acharInventario(inventarioAtual).nome+"\"?")){
+        toast("Restauração cancelada."); return;
+      }
+      trocarBens(inventarioAtual, valid);
+      primeiro=inventarioAtual; total=valid.length;
+    }else{
+      invs.forEach(function(inv, i){
+        var bens=valid.filter(function(b){
+          return b.inventarioId===inv.id || (i===0 && !invs.some(function(x){ return x.id===b.inventarioId; }));
+        });
+        var ja=acharInventario(inv.id), n=ja?doInventario(inv.id).length:0;
+        if(n && !confirm("O inventário \""+ja.nome+"\" já está neste aparelho com "+n+" bem(ns). Substituir pelos "+bens.length+" do backup?")) return;
+        if(ja) ja.nome=inv.nome; else inventarios.push(inv);
+        trocarBens(inv.id, bens);
+        primeiro=primeiro||inv.id; total+=bens.length;
+      });
+      if(!primeiro){ toast("Restauração cancelada."); return; }
+    }
+    abrirInventario(primeiro); persist();
+    toast("Backup restaurado: "+total+" bem(ns).");
+  }
+
+  $("btnRestore").addEventListener("click", function(){
+    if(podeTrocar()) $("fileRestore").click();
+  });
   $("fileRestore").addEventListener("change", function(e){
     var file=e.target.files && e.target.files[0];
     if(!file) return;
     var reader=new FileReader();
     reader.onload=function(){
-      try{
-        var data=JSON.parse(reader.result);
-        var arr = Array.isArray(data) ? data : (Array.isArray(data.records)?data.records:null);
-        if(!arr) throw new Error("formato");
-        var valid=arr.filter(function(x){
-          return x && typeof x==="object" && (x.plaqueta||x.setor||x.descricao);
-        }).map(function(x){
-          return {
-            id: x.id || uid(),
-            relatorio: x.relatorio || "",
-            data: x.data || "",
-            setor: x.setor || "",
-            plaqueta: x.plaqueta || "",
-            descricao: x.descricao || "",
-            fotos: normalizeFotos(Array.isArray(x.fotos)?x.fotos:(x.foto?[x.foto]:[])),
-            criadoEm: x.criadoEm || new Date().toISOString()
-          };
-        });
-        if(!valid.length) throw new Error("vazio");
-        if(records.length && !confirm("O backup contém "+valid.length+" bem(ns). Substituir os "+records.length+" atuais?")){
-          toast("Restauração cancelada."); return;
-        }
-        records=valid;
-        persist(); render(); clearForNext();
-        toast("Backup restaurado: "+valid.length+" bem(ns).");
-      }catch(err){
-        toast("Arquivo inválido. Escolha um backup JSON gerado por este sistema.", "error");
-      }
+      try{ restaurar(JSON.parse(reader.result)); }
+      catch(err){ toast("Arquivo inválido. Escolha um backup JSON gerado por este sistema.", "error"); }
       e.target.value="";
     };
     reader.readAsText(file);
   });
 
+  /* ---------- Instalar como aplicativo ---------- */
+  var pedidoInstalar=null;
+  var instalado=window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+  var ehIOS=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  function mostrarInstalar(){
+    var pode=!instalado && (pedidoInstalar || ehIOS), dispensado=false;
+    try{ dispensado=localStorage.getItem("plaqueta-instalar")==="nao"; }catch(e){}
+    $("avisoInstalar").hidden=!pode || dispensado;
+    $("cartaoInstalar").hidden=!pode;
+    document.querySelectorAll(".btn-instalar").forEach(function(b){ b.hidden=!pedidoInstalar; });
+    document.querySelectorAll(".dica-ios").forEach(function(d){ d.hidden=!!pedidoInstalar; });
+  }
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); pedidoInstalar=e; mostrarInstalar(); });
+  window.addEventListener("appinstalled", function(){ instalado=true; pedidoInstalar=null; mostrarInstalar(); });
+  document.querySelectorAll(".btn-instalar").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(!pedidoInstalar) return;
+      pedidoInstalar.prompt(); // cada pedido só pode ser usado uma vez
+      pedidoInstalar=null; mostrarInstalar();
+    });
+  });
+  $("btnDispensar").addEventListener("click", function(){
+    try{ localStorage.setItem("plaqueta-instalar","nao"); }catch(e){}
+    $("avisoInstalar").hidden=true;
+  });
+  mostrarInstalar();
+  // Instalado: pede ao navegador para não apagar os inventários quando faltar espaço.
+  if(instalado && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+
   /* ---------- Init ---------- */
   window.__app={
     getRecords:function(){ return records; },
-    resetBanco:function(){ records=[]; return P.banco.salvarTudo([]).then(function(){ render(); }); }
+    getInventarios:function(){ return inventarios; },
+    resetBanco:function(){ records=[]; return P.banco.salvarTudo([], inventarios).then(function(){ render(); }); }
   };
-  P.banco.carregar().then(function(lista){ records=lista; render(); renderGallery(); });
+  P.banco.carregar().then(function(d){
+    records=d.records; inventarios=d.inventarios; carregado=true;
+    inventarios.sort(function(a,b){ return a.criadoEm<b.criadoEm?-1:1; });
+    if(arrumarInventarios() && records.length) persist();
+  }).catch(function(){
+    arrumarInventarios();
+    toast("Não foi possível abrir os dados salvos. Recarregue a página.", "error");
+  }).then(function(){ mostrarInventarioAtual(); render(); renderGallery(); });
 
   /* ---------- Tema claro/escuro ---------- */
   $("btnTema").addEventListener("click", function(){
