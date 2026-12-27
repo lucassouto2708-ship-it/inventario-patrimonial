@@ -1,0 +1,114 @@
+# PROJETO: Plaqueta, inventário patrimonial (tombamento de bens)
+
+> Documento de continuidade para outro desenvolvedor/agente. Leia este arquivo antes de mexer no código.
+
+## 1. Objetivo
+
+Sistema web para cadastro de bens móveis de uma Câmara/prefeitura (ex.: cozinha, plenário, arquivos):
+preencher ficha do bem, anexar uma ou mais fotos, gerar relatório em PDF e manter um backup
+trocável por arquivo JSON. Funciona **100% no navegador**, sem servidor e sem conta paga.
+
+## 2. Estado atual (funcionando)
+
+- [x] Campos: **Nome do relatório**, **Data da verificação**, **Nome do setor**, **Nº do patrimônio/plaqueta**, **Descrição do bem**.
+- [x] Múltiplas fotos por bem; cada foto tem **número (Foto 1, Foto 2…)** e **descrição própria** (também aparece no PDF).
+- [x] Por foto: **girar 90°** e **cortar (crop)** com seleção arrastável; botão “Restaurar original” no corte.
+- [x] Banco local grátis **IndexedDB** (`tombamento_bens_db`, store `bens`); migração única do localStorage antigo `tombamento_bens_v2`.
+- [x] PDF em estilo de inventário: faixa azul com título, `Setor:` e `N bem(ns) | Página k`; bens **empilhados um abaixo do outro**, foto(s) à esquerda e especificações à direita; assinaturas (Responsável pelo setor / Conferidor do patrimônio) só na última página.
+- [x] Nome do arquivo PDF derivado do nome do relatório:
+  - individual: `safeName(relatorio)-safeName(plaqueta).pdf`
+  - consolidado: `safeName(relatorio)-inventario.pdf`
+- [x] Botões: Gerar relatório PDF (bem atual), Salvar bem, Relatório de todos, Baixar backup (JSON), Restaurar backup, Limpar fotos, Limpar página (outro setor), Limpar bens salvos.
+- [x] Câmera ao vivo (`getUserMedia`) com tratamento de erro, e upload de múltiplos arquivos.
+- [x] Suíte de testes Playwright (~39 verificações, sem erros de console).
+
+## 3. Arquivos
+
+Veja a tabela do [README](README.md). Cada arquivo de `js/` é um script comum que publica em `window.Plaqueta`; a ordem no `index.html` importa: `jspdf`, `util`, `banco`, `relatorio`, `app`.
+
+### Fluxo de manutenção
+
+1. Editar `index.html`, `css/app.css` ou `js/*.js`.
+2. `python testes/teste_sistema.py` e `python testes/teste_front.py` (os dois terminam com `TUDO OK`).
+3. `python empacotar.py` (regenera `plaqueta-offline.html`, que não se edita à mão).
+4. Commit e push na `main`: o GitHub Pages publica sozinho.
+
+## 4. Stack e restrições
+
+- **Vanilla JS**, sem React e sem etapa de build. Fonte Inter hospedada no projeto.
+- jsPDF 2.5.1 (UMD) em `js/jspdf.umd.min.js`, sem CDN.
+- Persistência: IndexedDB via promessas; tudo em `js/banco.js`, que expõe `Plaqueta.banco.carregar()` e `Plaqueta.banco.salvarTudo(lista)`.
+- Imagens: dataURL JPEG (~82–86%); compressão para máximo 1200px no upload/câmera.
+- Responsável por não quebrar: câmera em headless/bloqueada cai para “Carregar fotos do arquivo”; jsPDF ausente cai para `window.print()` (`printFallback`).
+
+## 5. Modelo de dados
+
+Bem salvo (`records` no IndexedDB):
+
+```js
+{
+  id: "string",
+  relatorio: "string",          // vira título do PDF e parte do nome do arquivo
+  data: "AAAA-MM-DD",           // Data da verificação; sem preenchimento automático
+  setor: "string",
+  plaqueta: "string",           // Nº do patrimônio
+  descricao: "string",
+  fotos: [ Foto ],
+  criadoEm: "ISO timestamp"
+}
+```
+
+Foto:
+
+```js
+{
+  src:    "dataURL",            // imagem exibida no app e usada no PDF (já cortada)
+  orig:   "dataURL",            // original sem corte (botão Restaurar original)
+  desc:   "string",             // legenda da foto no PDF
+  rot:    0 | 90 | 180 | 270,   // aplicada no momento do PDF
+  crop:   { x, y, w, h } | null  // recorte normalizado 0..1 sobre o original
+}
+```
+
+Backup JSON: `{ app:"inventario-tombamento", versao:3, exportadoEm, records:[...] }`;
+`normalizeFotos()` aceita também foto como string simples e backups antigos.
+
+## 6. Regras visuais do PDF (já implementadas)
+
+- Página A4, margem `M=13mm`; faixa azul `#1d4e89` de 22mm.
+- Título: `Inventário Patrimonial — Tombamento de Bens`; `Setor:` em negrito; direita: `N bem(ns) | Página k`; linha itálica pequena `Relatório: …`.
+- Caixa de cada bem com borda cinza clara; foto à esquerda (máx. 56×46mm), texto à direita.
+- Linhas: `Bem N`, `Nº do patrimônio:`, `Data: dd/mm/aaaa`, `Descrição:` (quebra conforme largura).
+- Fotos: `Foto N` em azul negrito e legenda da foto em cinza pequeno.
+- Código antigo de **duas colunas** existe em `drawReport`, mas está desligado em `var two = false;` (usuário pediu empilhamento vertical). Só reativar se solicitado.
+- Assinaturas na última página: `Responsável pelo setor` e `Conferidor do patrimônio`.
+
+## 7. Testes
+
+```bash
+pip install playwright pillow          # usa o Chrome instalado; precisa do pdftotext (Poppler)
+python testes/teste_sistema.py         # suíte original: cadastro, fotos, PDF, backup, limpezas
+python testes/teste_front.py           # dados após recarregar, 320 a 1280px, tema, câmera, sem internet
+```
+
+## 8. Pendências
+
+Defeitos herdados da v4, mantidos porque a correção muda o documento gerado (decidir antes):
+
+1. **Relatório de todos com mais de um setor:** o cabeçalho mostra só o setor do primeiro bem.
+2. **Bem com 6 fotos ou mais:** as fotos passam do fim da folha e as assinaturas ficam por cima.
+3. **Nome do arquivo com acento:** `Inventário` vira `inventa-rio`.
+4. **Duas abas abertas ao mesmo tempo:** a última que salva apaga o que a outra gravou.
+5. Fotos carregadas juntas podem entrar fora da ordem escolhida.
+
+Próximo passo: back-end (login, banco e fotos na nuvem, sincronização). Trocar só `js/banco.js`.
+
+## 9. Armadilhas conhecidas
+
+- Nunca editar o `plaqueta-offline.html`: o `empacotar.py` sobrescreve.
+- O endereço `github.io` é dividido com outros projetos da mesma conta: use sempre o prefixo `plaqueta-` em cache e localStorage.
+- Nunca guardar elementos da página dentro de `records` (foi a causa da perda de dados da v4).
+- O `crop` é aplicado sobre a imagem **original**; a rotação é aplicada depois, no PDF (`rotatedSrc`).
+- `persist()` é assíncrono (IndexedDB); a UI usa o array `records` em memória e grava em seguida.
+- O botão **Limpar bens salvos** apaga `records`; confirme e oriente baixar backup antes.
+- Dados do IndexedDB ficam no perfil do navegador; limpar dados do site apaga os bens (o backup JSON é a cópia de segurança).

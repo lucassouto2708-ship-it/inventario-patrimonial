@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("plaqueta-tema")||"light dark"}catch(e){}</script>
+<title>Plaqueta: inventário patrimonial</title>
+<meta name="description" content="Cadastro de bens por setor, com fotos, relatório em PDF e backup. Funciona no celular e sem internet.">
+<meta name="theme-color" content="#1d4e89">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-aba="cadastro">
+
+<!-- Ícones reutilizados pelos botões -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></symbol>
+    <symbol id="i-imagem" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-5-5L7 19"/></symbol>
+    <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2m-8 0l1 13h8l1-13"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16"/></symbol>
+    <symbol id="i-restaurar" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></symbol>
+    <symbol id="i-novo" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-banco" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  </defs>
+</svg>
+
+<header class="topo">
+  <div class="topo-dentro">
+    <svg class="marca" viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="1" width="38" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="14" r="1.8" fill="currentColor"/><circle cx="33.5" cy="14" r="1.8" fill="currentColor"/><path d="M12.5 8v12M16.5 8v12M19 8v12M23 8v12M27.5 8v12" stroke="currentColor" stroke-width="1.8"/></svg>
+    <div class="topo-nome">
+      <h1>Plaqueta</h1>
+      <p>Inventário patrimonial</p>
+    </div>
+    <button type="button" class="btn-tema" id="btnTema">
+      <span class="so-claro"><svg class="ic" aria-hidden="true"><use href="#i-lua"/></svg><span class="oculto">Usar tema escuro</span></span>
+      <span class="so-escuro"><svg class="ic" aria-hidden="true"><use href="#i-sol"/></svg><span class="oculto">Usar tema claro</span></span>
+    </button>
+  </div>
+</header>
+
+<main class="tela">
+  <!-- ============ Cadastrar ============ -->
+  <section class="cartao" data-secao="cadastro" aria-labelledby="tCadastro">
+    <div class="cartao-topo"><h2 id="tCadastro">Cadastrar bem</h2></div>
+    <div class="edit-badge" id="editBadge">
+      <span>Editando bem salvo</span>
+      <button type="button" class="btn btn-outline" id="btnCancelEdit">Cancelar edição</button>
+    </div>
+
+    <form id="bemForm" novalidate>
+      <details class="grupo" id="grpSetor" open>
+        <summary><span class="grupo-nome">Setor</span><span class="resumo" id="resumoSetor"></span><span class="alterar">Alterar</span></summary>
+        <div class="campos">
+          <div class="field full" id="f-setor">
+            <label for="fSetor">Nome do setor</label>
+            <input type="text" id="fSetor" placeholder="Ex.: Cozinha da Câmara" autocomplete="off" aria-required="true">
+            <span class="erro" id="f-setor-erro">Informe o setor.</span>
+          </div>
+          <div class="field" id="f-data">
+            <label for="fData">Data da verificação</label>
+            <input type="date" id="fData" aria-required="true">
+            <span class="erro" id="f-data-erro">Informe a data.</span>
+          </div>
+          <div class="field" id="f-relatorio">
+            <label for="fRelatorio">Nome do relatório</label>
+            <input type="text" id="fRelatorio" placeholder="Opcional" autocomplete="off">
+          </div>
+        </div>
+      </details>
+
+      <div class="grupo">
+        <div class="grupo-linha">
+          <h3 class="grupo-nome">Fotos</h3>
+          <button type="button" class="btn-texto perigo" id="btnLimparFotos" hidden>Limpar fotos</button>
+        </div>
+        <div class="gallery" id="gallery"></div>
+        <div class="foto-acoes">
+          <button type="button" class="btn btn-outline" id="btnCamera"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Abrir câmera</button>
+          <button type="button" class="btn btn-outline" id="btnUploadFoto"><svg class="ic" aria-hidden="true"><use href="#i-imagem"/></svg>Carregar fotos</button>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h3 class="grupo-nome">Identificação</h3>
+        <div class="campos">
+          <div class="field full" id="f-plaqueta">
+            <label for="fPlaqueta">Nº do patrimônio / plaqueta</label>
+            <input type="text" id="fPlaqueta" placeholder="Ex.: 28 ou 80, 81, 82" autocomplete="off" aria-required="true">
+            <span class="erro" id="f-plaqueta-erro">Informe o número.</span>
+          </div>
+          <div class="field full" id="f-desc">
+            <label for="fDescricao">Descrição do bem</label>
+            <textarea id="fDescricao" rows="3" placeholder="Ex.: Armário em aço com 3 gavetas e 2 portas" aria-required="true"></textarea>
+            <span class="erro" id="f-desc-erro">Descreva o bem.</span>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="form-extra">
+      <button type="button" class="btn btn-outline" id="btnPdf"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg>Gerar relatório PDF deste bem</button>
+      <button type="button" class="btn-texto" id="btnLimparTudo">Limpar página (outro setor)</button>
+    </div>
+    <div class="barra-salvar">
+      <button type="button" class="btn btn-primary" id="btnSalvar"><svg class="ic" aria-hidden="true"><use href="#i-salvar"/></svg>Salvar bem</button>
+    </div>
+  </section>
+
+  <div class="lateral">
+    <!-- ============ Bens ============ -->
+    <section class="cartao" data-secao="bens" aria-labelledby="tBens">
+      <div class="cartao-topo">
+        <div>
+          <h2 id="tBens">Bens salvos</h2>
+          <p class="sub" id="recordCount">0 bens</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnPdfAll"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg>Relatório de todos</button>
+      </div>
+      <ul class="record-list" id="recordList"></ul>
+      <p class="empty" id="emptyState">Nenhum bem salvo ainda. Preencha o cadastro e toque em “Salvar bem”.</p>
+    </section>
+
+    <!-- ============ Backup ============ -->
+    <section class="cartao" data-secao="backup" aria-labelledby="tBackup">
+      <div class="cartao-topo"><h2 id="tBackup">Backup</h2></div>
+      <p class="texto">Os bens ficam guardados só neste aparelho e neste navegador. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.</p>
+      <div class="pilha">
+        <button type="button" class="btn btn-outline" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar backup (JSON)</button>
+        <button type="button" class="btn btn-outline" id="btnRestore"><svg class="ic" aria-hidden="true"><use href="#i-restaurar"/></svg>Restaurar backup</button>
+      </div>
+      <div class="apagar">
+        <button type="button" class="btn-texto perigo" id="btnLimparRegistros"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg>Limpar bens salvos</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<nav class="abas" aria-label="Seções">
+  <button type="button" data-ir="cadastro" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-novo"/></svg>Cadastrar</button>
+  <button type="button" data-ir="bens"><svg class="ic" aria-hidden="true"><use href="#i-lista"/></svg><span>Bens <b id="abaContador"></b></span></button>
+  <button type="button" data-ir="backup"><svg class="ic" aria-hidden="true"><use href="#i-banco"/></svg>Backup</button>
+</nav>
+
+<!-- ============ Câmera ============ -->
+<div class="modal-back modal-cam" id="camModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tCam">
+    <h3 id="tCam">Câmera</h3>
+    <div class="cam-view"><video id="camVideo" autoplay playsinline muted></video></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="btnCancelCam">Concluir</button>
+      <button type="button" class="btn btn-primary" id="btnCapturar"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>Capturar foto</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileFoto" accept="image/*" multiple aria-label="Fotos do bem">
+<input type="file" id="fileRestore" accept="application/json,.json" aria-label="Arquivo de backup">
+
+<!-- ============ Corte ============ -->
+<div class="modal-back" id="cropModal">
+  <div class="modal modal-corte" role="dialog" aria-modal="true" aria-labelledby="tCorte">
+    <h3 id="tCorte">Cortar foto</h3>
+    <p class="crop-tip">Arraste sobre a imagem para marcar a área que fica.</p>
+    <div class="crop-area">
+      <div class="crop-wrap" id="cropWrap">
+        <img id="cropImg" alt="Foto para cortar">
+        <div id="cropSel"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="btnCropReset">Restaurar original</button>
+      <button type="button" class="btn btn-outline" id="btnCropCancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnCropApply">Aplicar corte</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox" role="status" aria-live="polite"></div>
+<div id="printSheet"></div>
+
+<script src="js/jspdf.umd.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/banco.js"></script>
+<script src="js/relatorio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+/* Guarda o app para abrir sem internet. Rede primeiro: com sinal, sempre a versão nova.
+   Só cuida dos arquivos do site; os bens ficam no IndexedDB. */
+var CACHE = "plaqueta-1";
+var ARQUIVOS = ["./", "css/app.css", "fontes/inter.woff2", "js/jspdf.umd.min.js", "js/util.js", "js/banco.js",
+  "js/relatorio.js", "js/app.js", "icones/icone.svg", "icones/icone-192.png", "manifest.webmanifest"];
+
+self.addEventListener("install", function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ARQUIVOS); }).then(function(){ return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function(e){
+  // O endereço github.io é dividido com outros projetos: apaga só os caches deste app.
+  e.waitUntil(caches.keys().then(function(ks){
+    return Promise.all(ks.filter(function(k){ return k.indexOf("plaqueta-")===0 && k!==CACHE; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
+});
+self.addEventListener("fetch", function(e){
+  if(e.request.method!=="GET" || new URL(e.request.url).origin!==location.origin) return;
+  e.respondWith(fetch(e.request).then(function(r){
+    if(r.ok){ var copia=r.clone(); e.waitUntil(caches.open(CACHE).then(function(c){ return c.put(e.request, copia); })); }
+    return r;
+  }).catch(function(){ return caches.match(e.request, {ignoreSearch:true}).then(function(r){ return r || Response.error(); }); }));
+});

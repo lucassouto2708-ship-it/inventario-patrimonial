@@ -1,0 +1,35 @@
+# Histórico de versões
+
+## v5: Plaqueta (27/12/2026)
+
+- Front-end novo, pensado primeiro para o celular: abas Cadastrar, Bens e Backup, botão Salvar sempre visível, botões de 44px ou mais, tema claro e escuro.
+- **Correção de perda de dados:** gerar um PDF de bens salvos com foto e depois salvar outro bem esvaziava o banco ao recarregar a página.
+- Gravação agora é tudo ou nada: se falhar, o que já estava salvo permanece.
+- Código separado em `banco.js`, `relatorio.js`, `app.js` e `util.js`, preparado para o back-end.
+- Instalável no celular e disponível sem internet no GitHub Pages.
+- Campos, regras, PDF e formato do backup seguem iguais aos da v4.
+
+## v4
+
+- Persistência migrada para **IndexedDB** (banco local grátis); migra o localStorage antigo uma vez.
+- Corte (crop) de foto com modal de seleção e restauração do original.
+- Layout do PDF alterado para **bens empilhados verticalmente**; fotos à esquerda, especificações à direita.
+- Botões de limpeza: **Limpar fotos**, **Limpar página (outro setor)**, **Limpar bens salvos**.
+- jsPDF **embutido** no HTML final (funciona offline); fonte mantém CDN para desenvolvimento.
+- Suíte Playwright ampliada (~39 verificações).
+
+## v3
+
+- Campo renomeado para **Data da verificação**, sem preenchimento automático.
+- **Nome do relatório** alimenta o nome do arquivo PDF.
+- PDF no estilo do anexo do usuário (faixa azul, caixas, assinaturas na última página).
+- Múltiplas fotos por bem, cada uma com número e descrição; giro de 90°.
+
+## v2
+
+- Galeria com múltiplas fotos, exclusão individual, badge “N fotos”.
+- Backup JSON com array de fotos; PDF consolidado com continuação de páginas.
+
+## v1
+
+- Primeira versão: formulário, uma foto, geração de PDF, salvamento em localStorage, câmera/upload e fallback de impressão.
