@@ -1,6 +1,6 @@
 # Inventário Patrimonial
 
-Tombamento de bens por câmara e por setor, com fotos, relatório em PDF e backup. Funciona no celular e no computador, sem cadastro e sem servidor.
+Tombamento de bens por câmara e por setor, com fotos, relatório em PDF e backup. Funciona no celular e no computador, com ou sem conta. Com conta, os mesmos inventários aparecem em todos os aparelhos.
 
 **Acesso:** https://lucassouto2708-ship-it.github.io/inventario-patrimonial/
 
@@ -9,7 +9,9 @@ Tombamento de bens por câmara e por setor, com fotos, relatório em PDF e backu
 1. **Inventários:** na barra azul do topo, crie um inventário para cada câmara e troque entre eles. Cada um tem a sua lista, o seu relatório e o seu backup.
 2. **Cadastrar:** informe o setor e a data, tire as fotos, digite o número da plaqueta e a descrição. Toque em **Salvar bem**. O setor continua preenchido para o próximo bem.
 3. **Bens:** confira a lista, edite, exclua ou gere o PDF de um bem ou de todos.
-4. **Backup:** baixe o do inventário aberto ou o de todos, com frequência. Os dados ficam guardados só no aparelho e no navegador usados.
+4. **Backup:** baixe o do inventário aberto ou o de todos, com frequência. Sem conta, os dados ficam só no aparelho e no navegador usados.
+
+5. **Conta:** toque na nuvem, no topo, e entre. O cadastro continua funcionando sem internet e é enviado quando a conexão volta.
 
 Para instalar no celular: botão **Instalar** no aviso do topo ou na aba Backup. No iPhone, Compartilhar e **Adicionar à Tela de Início**. Depois da primeira visita, abre sem internet.
 
@@ -22,7 +24,9 @@ Leia [PROJETO.md](PROJETO.md). Sem etapa de build: abra `index.html` ou rode `py
 | Arquivo | Papel |
 | --- | --- |
 | `index.html`, `css/app.css` | Telas e visual (claro e escuro) |
-| `js/banco.js` | Leitura e gravação dos dados. **É o arquivo que muda quando entrar o back-end** |
+| `js/banco.js` | Dados no aparelho (IndexedDB) |
+| `js/nuvem.js`, `js/config.js` | Login e sincronização com o Supabase |
+| `supabase/schema.sql` | Tabelas, permissões e bucket de fotos |
 | `js/relatorio.js` | Geração do PDF |
 | `js/app.js` | Formulário, fotos, corte, câmera, lista e backup |
 | `js/util.js` | Funções de apoio |

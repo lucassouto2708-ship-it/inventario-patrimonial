@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v7 (27/12/2026)
+
+- **Conta e nuvem:** os mesmos inventários e fotos em todos os aparelhos, com cada conta isolada das outras.
+- Continua funcionando sem internet e sem conta; o que faltar é enviado quando a conexão volta.
+- Histórico de alterações no servidor.
+- Duas abas abertas não apagam mais o que a outra gravou.
+- Backup restaurado só aceita imagens embutidas.
+
 ## v6 (27/12/2026)
 
 - **Vários inventários no mesmo aparelho**, um por câmara: criar, trocar, renomear e excluir pela barra do topo. Lista, relatório e limpeza valem só para o inventário aberto.
