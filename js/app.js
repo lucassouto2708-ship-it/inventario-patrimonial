@@ -525,6 +525,14 @@
     $("invCampo").removeAttribute("aria-invalid");
     if(inv) $("invCampo").focus();
   }
+  function botaoLista(rotulo, icone, nome, cls, acao){
+    var b=document.createElement("button");
+    b.type="button"; b.className="inv-acao "+cls; b.title=rotulo;
+    b.setAttribute("aria-label", rotulo+" "+nome);
+    b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#'+icone+'"/></svg>';
+    b.addEventListener("click", acao);
+    return b;
+  }
   function renderInventarios(){
     var ul=$("invLista");
     ul.innerHTML="";
@@ -545,17 +553,9 @@
         }
         dlgInv.close();
       });
-      function botao(rotulo, icone, cls, acao){
-        var b=document.createElement("button");
-        b.type="button"; b.className="inv-acao "+cls; b.title=rotulo;
-        b.setAttribute("aria-label", rotulo+" "+inv.nome);
-        b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#'+icone+'"/></svg>';
-        b.addEventListener("click", acao);
-        return b;
-      }
       li.appendChild(abrir);
-      li.appendChild(botao("Renomear","i-editar","",function(){ formInventario(inv); }));
-      li.appendChild(botao("Excluir","i-lixo","perigo",function(){ excluirInventario(inv, n); }));
+      li.appendChild(botaoLista("Renomear","i-editar",inv.nome,"",function(){ formInventario(inv); }));
+      li.appendChild(botaoLista("Excluir","i-lixo",inv.nome,"perigo",function(){ excluirInventario(inv, n); }));
       ul.appendChild(li);
     });
   }
@@ -740,7 +740,9 @@
     toast("Não foi possível abrir os dados salvos. Recarregue a página.", "error");
   }).then(function(sinc){
     mostrarInventarioAtual(); render(); renderGallery();
-    if(sinc && P.nuvem.iniciar({ sinc:sinc, dados:dados, aplicar:aplicarDaNuvem })) ligarConta();
+    if(!sinc) return; // banco não abriu: fica na entrada, com o aviso de recarregar
+    // Sem nuvem configurada, o app abre direto, só no aparelho.
+    if(P.nuvem.iniciar({ sinc:sinc, dados:dados, aplicar:aplicarDaNuvem })) ligarConta(); else abrirApp(true);
   });
 
   /* ---------- Nuvem ---------- */
@@ -766,41 +768,43 @@
     return P.banco.salvarTudo(records, inventarios, { sinc:m.sinc, remoto:true });
   }
 
+  /* ---------- Entrada e conta ---------- */
+  function abrirApp(sim){ document.body.classList.toggle("fechado", !sim); }
+
   function ligarConta(){
-    var dlg=$("dlgConta"), abriuEntrar=null;
+    var dlg=$("dlgConta"), fechadoAntes=null;
     $("btnConta").hidden=false;
     P.nuvem.aoMudar(function(e){
-      var conectado=!!e.email, precisaEntrar=!conectado || e.tipo==="login";
       $("nuvemTexto").textContent=e.texto;
       $("btnConta").dataset.tipo=e.tipo;
       $("btnConta").setAttribute("aria-label", "Conta: "+e.texto);
       $("contaStatus").textContent=e.texto;
-      $("contaEmail").textContent=e.email||"";
-      $("textoBackup").textContent=conectado
-        ? "Os inventários ficam neste aparelho e na nuvem, na sua conta. O backup é uma cópia extra em arquivo."
-        : "Os inventários ficam guardados só neste aparelho. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.";
-      if(precisaEntrar!==abriuEntrar){ // não mexe no formulário a cada mudança de estado
-        abriuEntrar=precisaEntrar;
-        $("frmEntrar").hidden=!precisaEntrar; $("contaAberta").hidden=precisaEntrar;
-        if(conectado) $("cEmail").value=e.email;
-      }
+      $("contaEmail").textContent=e.email;
+      $("btnContas").hidden=!e.admin;
+      if(e.fechado===fechadoAntes) return; // não mexe no formulário a cada mudança de estado
+      fechadoAntes=e.fechado;
+      abrirApp(!e.fechado);
+      if(!e.fechado) return;
+      document.querySelectorAll("dialog[open]").forEach(function(d){ d.close(); });
+      var n=records.length, aviso="";
+      if(e.email){ aviso=e.texto==="Acesso bloqueado" ? "O acesso de "+e.email+" está bloqueado. Fale com o administrador." : "Sua sessão terminou. Entre de novo para continuar."; $("cEmail").value=e.email; }
+      else if(n) aviso="Este aparelho tem "+n+(n===1?" bem guardado":" bens guardados")+". Entre para enviar à sua conta.";
+      $("entradaAviso").textContent=aviso; $("entradaAviso").hidden=!aviso;
+      $("btnBackupEntrada").hidden=!n;
+      $("frmEntrar").hidden=false;
     });
-    $("btnConta").addEventListener("click", function(){ $("entrarErro").textContent=""; dlg.showModal(); });
+    $("textoBackup").textContent="Os inventários ficam neste aparelho e na nuvem, na sua conta. O backup é uma cópia extra em arquivo.";
+    $("btnBackupEntrada").addEventListener("click", function(){ baixarBackup(records, inventarios, "todos-inventarios"); });
+    $("btnConta").addEventListener("click", function(){ dlg.showModal(); });
     $("contaFechar").addEventListener("click", function(){ dlg.close(); });
     fecharFora(dlg);
-    async function enviando(form, erro, fazer){
-      var b=form.querySelector("[type=submit]");
-      erro.textContent=""; b.disabled=true;
-      try{ await fazer(); }catch(e){ erro.textContent=e.message; }
-      b.disabled=false;
-    }
+
     $("frmEntrar").addEventListener("submit", function(e){
       e.preventDefault();
       var email=$("cEmail").value.trim(), senha=$("cSenha").value;
       if(!email || !senha){ $("entrarErro").textContent="Preencha e-mail e senha."; return; }
       enviando(this, $("entrarErro"), async function(){
-        if(!await P.nuvem.entrar(email, senha)) return;
-        $("cSenha").value=""; dlg.close(); toast("Conta conectada. Sincronizando os inventários.");
+        if(await P.nuvem.entrar(email, senha)) $("cSenha").value="";
       });
     });
     $("frmSenha").addEventListener("submit", function(e){
@@ -814,7 +818,83 @@
     });
     $("btnSinc").addEventListener("click", function(){ P.nuvem.sincronizar(); });
     $("btnSair").addEventListener("click", function(){ P.nuvem.sair(); });
+    $("btnContas").addEventListener("click", function(){ dlg.close(); abrirContas(); });
   }
+  async function enviando(form, erro, fazer){
+    var b=form.querySelector("[type=submit]");
+    if(b.disabled) return;
+    erro.textContent=""; b.disabled=true;
+    try{ await fazer(); }catch(e){ erro.textContent=e.message; }
+    b.disabled=false;
+  }
+
+  /* ---------- Contas de acesso (administrador) ---------- */
+  var dlgContas=$("dlgContas"), contaAlvo=null;
+  function senhaSugerida(){
+    var letras="abcdefghjkmnpqrstuvwxyz23456789"; // sem i, l, o, 0 e 1, que confundem
+    return Array.from(crypto.getRandomValues(new Uint32Array(10))).map(function(n){ return letras[n%letras.length]; }).join("");
+  }
+  function formConta(c){
+    contaAlvo=c;
+    $("contaTitulo").textContent=c ? "Nova senha para "+c.email : "Nova conta";
+    $("contaSalvar").textContent=c ? "Trocar senha" : "Criar conta";
+    $("campoEmailNovo").hidden=$("campoEquipe").hidden=!!c;
+    $("contaCancelar").hidden=!c;
+    $("nEmail").value=""; $("nSenha").value=senhaSugerida(); $("contaErro").textContent="";
+    if(c) $("nSenha").focus();
+  }
+  async function listarContas(){
+    $("contasErro").textContent="";
+    try{
+      var lista=(await P.nuvem.contas("listar")).contas, ul=$("contasLista");
+      ul.innerHTML="";
+      lista.forEach(function(c){
+        var li=document.createElement("li"), txt=document.createElement("div");
+        txt.className="conta-item";
+        var b=document.createElement("b"), s=document.createElement("span");
+        b.textContent=c.email;
+        s.textContent=(c.eu?"Você · ":"")+(c.papel==="admin"?"Administrador":c.mesmaEquipe?"Vê os seus inventários":"Só os inventários dela")+(c.ativo?"":" · Bloqueada");
+        txt.appendChild(b); txt.appendChild(s); li.appendChild(txt);
+        if(!c.ativo) li.className="bloqueada";
+        if(c.papel!=="admin"){
+          li.appendChild(botaoLista("Trocar senha de","i-chave",c.email,"",function(){ $("acessoPronto").hidden=true; formConta(c); }));
+          li.appendChild(botaoLista(c.ativo?"Bloquear":"Desbloquear", c.ativo?"i-bloquear":"i-salvar", c.email, c.ativo?"perigo":"", async function(){
+            if(c.ativo && !confirm("Bloquear o acesso de "+c.email+"? A pessoa deixa de entrar e de sincronizar. Os inventários dela continuam guardados, e você pode desbloquear depois.")) return;
+            this.disabled=true;
+            try{ await P.nuvem.contas("bloquear", { id:c.id, ativo:!c.ativo }); await listarContas(); }
+            catch(e){ this.disabled=false; $("contasErro").textContent=e.message; }
+          }));
+        }
+        ul.appendChild(li);
+      });
+    }catch(e){ $("contasErro").textContent=e.message; }
+  }
+  function abrirContas(){
+    $("acessoPronto").hidden=true; $("contasLista").innerHTML="";
+    formConta(null); dlgContas.showModal(); listarContas();
+  }
+  $("contasFechar").addEventListener("click", function(){ dlgContas.close(); });
+  $("contaCancelar").addEventListener("click", function(){ formConta(null); });
+  fecharFora(dlgContas);
+  $("frmConta").addEventListener("submit", function(e){
+    e.preventDefault();
+    var c=contaAlvo, email=c?c.email:$("nEmail").value.trim(), senha=$("nSenha").value.trim();
+    enviando(this, $("contaErro"), async function(){
+      if(!email) throw new Error("Informe o e-mail.");
+      if(senha.length<8) throw new Error("A senha precisa de pelo menos 8 caracteres.");
+      if(c) await P.nuvem.contas("senha", { id:c.id, senha:senha });
+      else await P.nuvem.contas("criar", { email:email, senha:senha, mesmaEquipe:document.querySelector("[name=equipe]:checked").value==="minha" });
+      $("acessoTexto").textContent="Inventário Patrimonial\n"+location.href.split(/[?#]/)[0]+"\nE-mail: "+email+"\nSenha: "+senha;
+      formConta(null);
+      $("acessoPronto").hidden=false; $("btnCopiar").textContent="Copiar";
+      await listarContas();
+      $("acessoPronto").scrollIntoView({ block:"nearest" });
+    });
+  });
+  $("btnCopiar").addEventListener("click", function(){
+    navigator.clipboard.writeText($("acessoTexto").textContent).then(function(){ $("btnCopiar").textContent="Copiado"; },
+      function(){ getSelection().selectAllChildren($("acessoTexto")); $("btnCopiar").textContent="Selecionado: copie com o teclado"; });
+  });
 
   /* ---------- Tema claro/escuro ---------- */
   $("btnTema").addEventListener("click", function(){

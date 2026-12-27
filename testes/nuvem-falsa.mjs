@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite'
 import http from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { createClient } from '@supabase/supabase-js'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -12,11 +13,11 @@ const RAIZ = fileURLToPath(new URL('../', import.meta.url))
 export async function criarBanco() {
   const db = new PGlite()
   await db.exec(`
-    create role anon nologin; create role authenticated nologin;
+    create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create schema auth; create schema storage;
     grant usage on schema public, auth, storage to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
-    create table auth.users (id uuid primary key default gen_random_uuid(), email text);
+    create table auth.users (id uuid primary key default gen_random_uuid(), email text, created_at timestamptz default clock_timestamp());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
@@ -31,8 +32,9 @@ export async function criarBanco() {
   // Roda como a API faria: papel e usuário trocados só dentro da transação.
   const como = (usuario, sql, p = []) => {
     const r = vez.then(() => db.transaction(async tx => {
-      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [usuario || ''])
-      await tx.exec(`set local role ${usuario ? 'authenticated' : 'anon'}`)
+      const servico = usuario === 'servico'
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [servico ? '' : usuario || ''])
+      await tx.exec(`set local role ${servico ? 'service_role' : usuario ? 'authenticated' : 'anon'}`)
       return (await tx.query(sql, p)).rows
     }))
     vez = r.catch(() => {})
@@ -57,33 +59,60 @@ async function servir(porta) {
     return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp, role: 'authenticated', aud: 'authenticated' })}.${b64('x')}`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: email, user: { id, email, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } }
   }
 
+  // Roda o código real da Edge Function, trocando só o import e o Deno.
+  let contasFn
+  const fonte = (await readFile(RAIZ + 'supabase/functions/contas/index.ts', 'utf8')).replace(/^import .*$/m, '')
+  new Function('createClient', 'Deno', fonte)(createClient, { serve: f => { contasFn = f }, env: { get: k => ({ SUPABASE_URL: `http://127.0.0.1:${porta}`, SUPABASE_SERVICE_ROLE_KEY: 'servico' })[k] } })
+  const porId = id => Object.entries(contas).find(([, c]) => c.id === id)
+
   http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x'), q = url.searchParams, rota = decodeURIComponent(url.pathname)
     const partes = []; for await (const c of req) partes.push(c)
     const corpo = Buffer.concat(partes)
     const responder = (cod, dado, tipo = 'application/json') => { res.writeHead(cod, { 'content-type': tipo, 'cache-control': 'no-cache' }); res.end(Buffer.isBuffer(dado) ? dado : JSON.stringify(dado)) }
-    let usuario = null
-    try { usuario = JSON.parse(Buffer.from((req.headers.authorization || '').split('.')[1], 'base64url')).sub } catch {}
+    let usuario = null, m
+    if (req.headers.authorization === 'Bearer servico') usuario = 'servico'
+    else try { usuario = JSON.parse(Buffer.from((req.headers.authorization || '').split('.')[1], 'base64url')).sub } catch {}
     try {
       if (rota === '/teste/fora') { foraDoAr = q.get('v') === '1'; return responder(200, {}) }
       if (rota === '/teste/sql') return responder(200, await admin(corpo.toString()))
       if (rota === '/teste/contagem') return responder(200, contagem)
-      if (foraDoAr && /^\/(auth|rest|storage)\/v1/.test(rota)) return req.socket.destroy()
+      if (foraDoAr && /^\/(auth|rest|storage|functions)\/v1/.test(rota)) return req.socket.destroy()
 
+      if (rota === '/functions/v1/contas') {
+        const r = await contasFn(new Request('http://x' + rota, { method: req.method, headers: { authorization: req.headers.authorization || '' }, body: req.method === 'POST' ? corpo : undefined }))
+        res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text())
+      }
+      m = rota.match(/^\/auth\/v1\/admin\/users(?:\/(.+))?$/)
+      if (m) {
+        if (usuario !== 'servico') return responder(403, { msg: 'not admin' })
+        const b = corpo.length ? JSON.parse(corpo) : {}
+        if (req.method === 'POST') {
+          if (contas[b.email]) return responder(422, { code: 'email_exists', error_code: 'email_exists', msg: 'A user with this email address has already been registered' })
+          contas[b.email] = { id: (await admin(`insert into auth.users (email) values ($1) returning id`, [b.email]))[0].id, senha: b.password }
+          return responder(200, sessao(b.email).user)
+        }
+        const [email, c] = porId(m[1])
+        if (b.password) c.senha = b.password
+        if (b.ban_duration) c.banida = b.ban_duration !== 'none'
+        return responder(200, sessao(email).user)
+      }
       if (rota === '/auth/v1/token') {
-        const b = JSON.parse(corpo)
+        const b = JSON.parse(corpo), conta = contas[b.email || b.refresh_token]
+        if (conta?.banida) return responder(400, { code: 'user_banned', error_code: 'user_banned', msg: 'User is banned' })
         if (q.get('grant_type') === 'refresh_token') return responder(200, sessao(b.refresh_token))
         if (contas[b.email]?.senha !== b.password) return responder(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
         return responder(200, sessao(b.email))
       }
       if (rota === '/auth/v1/logout') return res.writeHead(204).end()
       if (rota === '/auth/v1/user') {
-        const [email, c] = Object.entries(contas).find(([, c]) => c.id === usuario)
+        if (!porId(usuario)) return responder(401, { msg: 'invalid JWT' })
+        const [email, c] = porId(usuario)
         if (req.method === 'PUT') c.senha = JSON.parse(corpo).password
         return responder(200, sessao(email).user)
       }
 
-      let m = rota.match(/^\/rest\/v1\/(equipes|perfis|inventarios|bens|historico)$/)
+      m = rota.match(/^\/rest\/v1\/(equipes|perfis|inventarios|bens|historico)$/)
       if (m) {
         const t = m[1], cond = [], p = [], um = (req.headers.accept || '').includes('pgrst.object')
         for (const [k, v] of q) if (/^[a-z_]+$/.test(k) && !['select', 'order', 'limit', 'on_conflict', 'columns'].includes(k)) {
@@ -92,6 +121,7 @@ async function servir(porta) {
         const onde = cond.length ? ' where ' + cond.join(' and ') : ''
         let sql
         if (req.method === 'GET') sql = `select to_jsonb(t) j from (select * from public.${t}${onde}${q.get('order') ? ' order by ' + q.get('order').split('.')[0] : ''} limit ${+q.get('limit') || 1000}) t`
+        else if (req.method === 'DELETE') sql = `with x as (delete from public.${t}${onde} returning *) select to_jsonb(x) j from x`
         else {
           const b = JSON.parse(corpo), cols = Object.keys(b).filter(c => /^[a-z_]+$/.test(c)); p.push(JSON.stringify(b)); const n = p.length
           sql = req.method === 'POST'

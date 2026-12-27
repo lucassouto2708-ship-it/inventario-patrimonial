@@ -1,11 +1,14 @@
 from playwright.sync_api import sync_playwright
-import pathlib, json, subprocess, sys, tempfile
+import pathlib, json, subprocess, sys, tempfile, threading
+import servidor
 
-# Uso: python testes/teste_sistema.py [endereço]   (sem endereço, testa o index.html desta pasta)
+# Uso: python testes/teste_sistema.py   (sobe um servidor local com a nuvem desligada)
 sys.stdout.reconfigure(encoding="utf-8")
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-URL = sys.argv[1] if len(sys.argv) > 1 else (RAIZ / "index.html").as_uri()
+srv = servidor.criar()
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{srv.server_port}/"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="plaqueta-"))
 IMG = TMP / "foto_teste.jpg"
 IMG2 = TMP / "foto_teste2.jpg"

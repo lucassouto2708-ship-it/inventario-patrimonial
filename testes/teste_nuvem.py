@@ -1,8 +1,8 @@
-"""Nuvem: dois aparelhos na mesma conta, sem internet, conflitos, exclusões, troca de conta e segurança dos dados locais.
+"""Nuvem: tela de entrada, contas criadas no app, dois aparelhos na mesma conta, sem internet, conflitos, exclusões, troca de conta e segurança dos dados locais.
 Usa testes/nuvem-falsa.mjs (Postgres local com as regras reais). Antes: cd testes && npm install
 Uso: python testes/teste_nuvem.py
 """
-import json, pathlib, socket, subprocess, sys, tempfile, urllib.parse, urllib.request
+import base64, json, pathlib, socket, subprocess, sys, tempfile, urllib.parse, urllib.request
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -34,8 +34,8 @@ sql = lambda s: pedir("/teste/sql", s)
 fora = lambda v: pedir(f"/teste/fora?v={int(v)}")
 
 
-def aparelho(b, celular=False):
-    c = b.new_context(accept_downloads=True, service_workers="block", **(dict(viewport={"width": 375, "height": 760}, is_mobile=True, has_touch=True) if celular else dict(viewport={"width": 1280, "height": 900})))
+def aparelho(b, celular=False, sw="block"):
+    c = b.new_context(accept_downloads=True, service_workers=sw, **(dict(viewport={"width": 375, "height": 760}, is_mobile=True, has_touch=True) if celular else dict(viewport={"width": 1280, "height": 900})))
     g = c.new_page()
     g.on("dialog", lambda d: (perguntas.append(d.message), d.accept() if resposta[0] else d.dismiss()))
     g.on("pageerror", lambda e: falhas.append(f"erro de página: {e}"))
@@ -44,7 +44,11 @@ def aparelho(b, celular=False):
 
 
 def pronto(g):
-    g.wait_for_function("window.__app && document.querySelector('.g-empty') && !btnConta.hidden")
+    g.wait_for_function("window.__app && document.querySelector('.g-empty') && !btnConta.hidden && nuvemTexto.textContent!='Tombamento de bens'")
+
+
+def na_entrada(g):
+    return g.locator("#frmEntrar").is_visible() and not g.locator("main").is_visible() and not g.locator(".topo").is_visible()
 
 
 def texto(g):
@@ -62,9 +66,9 @@ def sinc(g):
 
 
 def entrar(g, email="ana@exemplo.test", senha="senha-de-teste-1", esperar=True):
-    g.click("#btnConta"); g.fill("#cEmail", email); g.fill("#cSenha", senha); g.click("#frmEntrar [type=submit]")
+    g.fill("#cEmail", email); g.fill("#cSenha", senha); g.click("#frmEntrar [type=submit]")
     if esperar:
-        g.wait_for_selector("#dlgConta", state="hidden"); espera(g, "Salvo na nuvem")
+        g.wait_for_selector("main", state="visible"); espera(g, "Salvo na nuvem")
 
 
 def ir(g, aba):
@@ -108,14 +112,21 @@ try:
 
         # ---- Primeiro acesso: o que já estava no celular sobe ----
         cel = aparelho(b, True)
-        ok("sem conta continua funcionando no aparelho", texto(cel) == "Só neste aparelho")
-        novo(cel, "Câmara de Santa Rita"); bem(cel, 1, FOTOS[:2]); bem(cel, 2, FOTOS[:1])
-        cel.click("#btnConta"); cel.fill("#cEmail", "ana@exemplo.test"); cel.fill("#cSenha", "errada"); cel.click("#frmEntrar [type=submit]")
-        cel.wait_for_function("entrarErro.textContent")
-        ok("senha errada avisa", "incorretos" in cel.inner_text("#entrarErro")); cel.click("#contaFechar")
+        ok("quem abre o link cai na tela de login", na_entrada(cel) and not cel.locator(".abas").is_visible() and not cel.locator("#entradaAviso").is_visible())
+        # Bens de quando o app não tinha login, guardados neste aparelho
+        d64 = lambda f: "data:image/jpeg;base64," + base64.b64encode(pathlib.Path(f).read_bytes()).decode()
+        ft = lambda f: {"src": d64(f), "orig": d64(f), "desc": "", "rot": 0, "crop": None}
+        antigo = TMP / "antigo.json"
+        antigo.write_text(json.dumps({"versao": 4, "inventarios": [{"id": "inv-a", "nome": "Câmara de Santa Rita"}], "records": [
+            {"id": "a1", "inventarioId": "inv-a", "data": "2026-12-02", "setor": "Plenário", "plaqueta": "1", "descricao": "Mesa 1", "fotos": [ft(FOTOS[0]), ft(FOTOS[1])]},
+            {"id": "a2", "inventarioId": "inv-a", "data": "2026-12-02", "setor": "Plenário", "plaqueta": "2", "descricao": "Mesa 2", "fotos": [ft(FOTOS[0])]}]}), encoding="utf-8")
+        cel.set_input_files("#fileRestore", str(antigo)); cel.wait_for_function("__app.getRecords().length==2"); cel.wait_for_timeout(300); cel.reload(); pronto(cel)
+        ok("avisa dos bens do aparelho e oferece backup", na_entrada(cel) and "2 bens" in cel.inner_text("#entradaAviso") and cel.locator("#btnBackupEntrada").is_visible())
+        entrar(cel, senha="errada", esperar=False); cel.wait_for_function("entrarErro.textContent")
+        ok("senha errada avisa e não abre", "incorretos" in cel.inner_text("#entrarErro") and na_entrada(cel))
         resposta[0] = False; perguntas.clear(); entrar(cel, esperar=False); cel.wait_for_timeout(500)
-        ok("pergunta antes de subir os bens; recusar não sobe", len(perguntas) == 1 and not sql("select 1 from bens") and texto(cel) == "Só neste aparelho")
-        resposta[0] = True; cel.click("#contaFechar"); entrar(cel)
+        ok("pergunta antes de subir os bens; recusar não sobe nem abre", len(perguntas) == 1 and not sql("select 1 from bens") and na_entrada(cel))
+        resposta[0] = True; entrar(cel)
         linha = sql("select * from bens where plaqueta='1'")[0]
         ok("bens e fotos sobem", len(sql("select 1 from bens")) == 2 and len(linha["fotos"]) == 2)
         ok("foto repetida sobe uma vez só", pedir("/teste/contagem")["envios"] == 2)
@@ -203,16 +214,68 @@ try:
 
         # ---- Sair e trocar senha ----
         velho.click("#btnConta"); velho.click(".conta-senha summary"); velho.fill("#cNova", "outra-senha-2"); velho.click("#frmSenha [type=submit]"); velho.wait_for_selector("#dlgConta", state="hidden")
-        velho.click("#btnConta"); velho.click("#btnSair"); velho.wait_for_function("window.__app && nuvemTexto.textContent=='Só neste aparelho'")
-        ok("sair limpa o aparelho e mantém a nuvem", bens(velho) == [] and not velho.evaluate("localStorage.getItem('plaqueta-conta')") and len(sql("select 1 from bens where not excluido")) >= n_bens)
+        velho.click("#btnConta"); velho.click("#btnSair"); velho.wait_for_selector("#frmEntrar", state="visible"); pronto(velho)
+        ok("sair volta ao login, limpa o aparelho e mantém a nuvem", na_entrada(velho) and bens(velho) == [] and not velho.evaluate("localStorage.getItem('plaqueta-conta')") and len(sql("select 1 from bens where not excluido")) >= n_bens)
         entrar(velho, senha="outra-senha-2"); ok("entra com a senha nova", len(bens(velho)) == n_bens)
 
         # ---- Sessão vencida: outra conta não herda os dados ----
-        velho.evaluate("localStorage.removeItem('plaqueta-conta')"); velho.reload(); pronto(velho); espera(velho, "Entre de novo")
+        velho.evaluate("localStorage.removeItem('plaqueta-conta')"); velho.reload(); velho.wait_for_selector("#frmEntrar", state="visible")
+        ok("sessão vencida pede login sem perder os dados", na_entrada(velho) and "sessão terminou" in velho.inner_text("#entradaAviso") and len(bens(velho)) == n_bens)
         entrar(velho, "bia@exemplo.test", esperar=False); velho.wait_for_function("entrarErro.textContent")
         ok("aparelho com dados de uma conta recusa outra", "ana@exemplo.test" in velho.inner_text("#entrarErro"))
-        velho.fill("#cEmail", "ana@exemplo.test"); velho.fill("#cSenha", "outra-senha-2"); velho.click("#frmEntrar [type=submit]"); espera(velho, "Salvo na nuvem")
+        entrar(velho, senha="outra-senha-2")
         ok("a própria conta volta normalmente", len(bens(velho)) == n_bens)
+
+        # ---- Contas criadas dentro do app ----
+        ok("só o administrador vê o botão de contas", not outro.evaluate("!btnContas.hidden") and velho.evaluate("!btnContas.hidden"))
+        erro = outro.evaluate("Plaqueta.nuvem.contas('criar',{email:'x@exemplo.test',senha:'senha-de-teste-1'}).then(()=>'criou',e=>e.message)")
+        ok("servidor recusa quem não é administrador", "administrador" in erro and not sql("select 1 from perfis where email='x@exemplo.test'"), erro)
+        semlogin = outro.evaluate("fetch('/functions/v1/contas',{method:'POST',body:'{\"acao\":\"listar\"}'}).then(r=>r.status)")
+        ok("e quem não entrou", semlogin == 401)
+
+        def criar(email, minha):
+            velho.fill("#nEmail", email); senha = velho.input_value("#nSenha")
+            velho.check(f"[name=equipe][value={'minha' if minha else 'propria'}]"); velho.click("#contaSalvar"); velho.wait_for_function("e => acessoTexto.textContent.includes(e)", arg=email)
+            return senha
+
+        velho.click("#btnConta"); velho.click("#btnContas"); velho.wait_for_selector("#contasLista li")
+        s1 = criar("colega@exemplo.test", True); s2 = criar("cliente@exemplo.test", False)
+        ok("mostra link, e-mail e senha para enviar", all(x in velho.inner_text("#acessoTexto") for x in (URL, "cliente@exemplo.test", s2)) and len(s2) == 10 and s1 != s2)
+        velho.fill("#nEmail", "cliente@exemplo.test"); velho.click("#contaSalvar"); velho.wait_for_function("contaErro.textContent")
+        ok("e-mail repetido avisa", "Já existe" in velho.inner_text("#contaErro"))
+        ok("não sobra equipe vazia", len(sql("select 1 from equipes e where not exists (select 1 from perfis p where p.equipe_id=e.id)")) == 0)
+
+        colega = aparelho(b, True); entrar(colega, "colega@exemplo.test", s1)
+        ok("colega vê os mesmos inventários", bens(colega) == bens(velho) and len(bens(colega)) > 0)
+        cliente = aparelho(b); entrar(cliente, "cliente@exemplo.test", s2)
+        ok("cliente começa do zero, isolado", bens(cliente) == []); bem(cliente, 70); sinc(cliente)
+
+        # Bloquear, tentar burlar, desbloquear
+        velho.click("[aria-label='Bloquear cliente@exemplo.test']"); velho.wait_for_selector("[aria-label='Desbloquear cliente@exemplo.test']")
+        cliente.evaluate("Plaqueta.nuvem.sincronizar()"); cliente.wait_for_selector("#frmEntrar", state="visible")
+        ok("bloqueio fecha o app da pessoa", na_entrada(cliente) and "bloqueado" in cliente.inner_text("#entradaAviso"))
+        cliente.evaluate("window.piscou=0; new MutationObserver(()=>{ if(!document.body.classList.contains('fechado')) piscou++ }).observe(document.body,{attributes:true})")
+        for _ in range(3):
+            cliente.evaluate("Plaqueta.nuvem.agendar(0)"); cliente.wait_for_timeout(250)
+        ok("não pisca aberto nas novas tentativas", cliente.evaluate("piscou") == 0)
+        cliente.reload(); pronto(cliente); ok("nem ao recarregar", na_entrada(cliente))
+        entrar(cliente, "cliente@exemplo.test", s2, esperar=False); cliente.wait_for_function("entrarErro.textContent")
+        ok("bloqueado não entra", "bloqueado" in cliente.inner_text("#entrarErro"))
+        velho.click("[aria-label='Desbloquear cliente@exemplo.test']"); velho.wait_for_selector("[aria-label='Bloquear cliente@exemplo.test']")
+        entrar(cliente, "cliente@exemplo.test", s2); ok("desbloqueado volta com os dados", any(x.startswith("70:") for x in bens(cliente)))
+        velho.click("[aria-label='Trocar senha de cliente@exemplo.test']"); s3 = velho.input_value("#nSenha"); velho.click("#contaSalvar"); velho.wait_for_function("s => acessoTexto.textContent.includes(s)", arg=s3)
+        novo_ap = aparelho(b); entrar(novo_ap, "cliente@exemplo.test", s3); ok("administrador redefine a senha", len(bens(novo_ap)) == 1)
+        ana = sql("select id from perfis where email='ana@exemplo.test'")[0]["id"]
+        ok("administrador não se bloqueia sem querer", "administrador" in velho.evaluate("id=>Plaqueta.nuvem.contas('bloquear',{id:id,ativo:false}).then(()=>'ok',e=>e.message)", ana))
+
+        # ---- Já logado, abre sem internet direto no app ----
+        campo = aparelho(b, True, "allow"); entrar(campo, "colega@exemplo.test", s1); campo.evaluate("navigator.serviceWorker.ready.then(()=>1)"); campo.reload(); pronto(campo); sinc(campo)
+        campo.context.set_offline(True); campo.reload(); pronto(campo)
+        ok("sem internet, quem já entrou usa normalmente", campo.locator("main").is_visible() and len(bens(campo)) > 0 and "Sem internet" in texto(campo), texto(campo))
+        campo.context.close()
+        visita = aparelho(b, True, "allow"); visita.evaluate("navigator.serviceWorker.ready.then(()=>1)"); visita.reload(); pronto(visita); visita.context.set_offline(True); visita.reload(); pronto(visita)
+        entrar(visita, "colega@exemplo.test", s1, esperar=False); visita.wait_for_function("entrarErro.textContent")
+        ok("sem internet, quem nunca entrou não passa do login", na_entrada(visita) and "conexão" in visita.inner_text("#entrarErro"))
         b.close()
 finally:
     srv.kill()

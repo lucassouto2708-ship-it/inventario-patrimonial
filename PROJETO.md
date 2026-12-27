@@ -106,7 +106,7 @@ Defeitos herdados da v4, mantidos porque a correção muda o documento gerado (d
 4. **Duas abas abertas ao mesmo tempo:** a última que salva apaga o que a outra gravou.
 5. Fotos carregadas juntas podem entrar fora da ordem escolhida.
 
-O item 4 foi resolvido na v7. Falta uma tela para o administrador criar contas e montar equipes.
+O item 4 foi resolvido na v7.
 
 ## 10. Nuvem (Supabase)
 
@@ -115,7 +115,9 @@ O item 4 foi resolvido na v7. Falta uma tela para o administrador criar contas e
 - **Conflitos:** edição vence exclusão; se dois aparelhos editam o mesmo bem, vale o último a sincronizar e a outra versão fica em `historico`.
 - **Fotos** têm como nome o SHA-256 do conteúdo, então a mesma foto não sobe duas vezes. O app nunca apaga foto da nuvem.
 - **Permissão:** cada conta nasce numa equipe própria e só vê a equipe dela (RLS). O cadastro público fica desligado.
-- **Criar acesso:** Supabase, Authentication, Users, Add user, com Auto Confirm. Para dividir inventários, antes do primeiro acesso da pessoa: `select privado.juntar_na_equipe('novo@...', 'dono@...');`
+- **Entrada:** o app nasce fechado (`body.fechado`) e só abre com uma conta aceita. Quem já entrou usa sem internet. Isso é tela; quem protege os dados é o RLS.
+- **Contas:** a primeira conta é a do administrador (`perfis.papel`). Ele cria, redefine senha e bloqueia pelo app, via função `contas`, que confere sessão e papel no servidor. Publicar com "Verify JWT" desligado.
+- **Bloqueio:** `perfis.ativo = false` corta os dados na hora; o ban do Supabase impede novo login; `meta.barrado` mantém a tela fechada no aparelho. Um aparelho bloqueado enquanto está sem internet só fecha ao reconectar.
 - **Testes:** `cd testes && npm install`, `node testes/regras.test.mjs` e `python testes/teste_nuvem.py` rodam o `schema.sql` real num Postgres local.
 - **Plano grátis:** 500 MB de banco, 1 GB de fotos, 5 GB de tráfego por mês; o projeto é pausado após 7 dias sem uso.
 

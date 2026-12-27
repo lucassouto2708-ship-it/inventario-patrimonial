@@ -13,7 +13,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/app.css">
 </head>
-<body data-aba="cadastro">
+<body data-aba="cadastro" class="fechado">
+
+<!-- ============ Entrada: primeira tela de quem abre o link ============ -->
+<section class="entrada" id="entrada" aria-labelledby="tEntrada">
+  <div class="entrada-caixa">
+    <svg class="marca" viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="1" width="38" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="14" r="1.8" fill="currentColor"/><circle cx="33.5" cy="14" r="1.8" fill="currentColor"/><path d="M12.5 8v12M16.5 8v12M19 8v12M23 8v12M27.5 8v12" stroke="currentColor" stroke-width="1.8"/></svg>
+    <h1 id="tEntrada">Inventário Patrimonial</h1>
+    <form class="conta-form" id="frmEntrar" novalidate hidden>
+      <p id="entradaAviso" hidden></p>
+      <div class="field"><label for="cEmail">E-mail</label><input type="email" id="cEmail" autocomplete="username" inputmode="email" autocapitalize="none"></div>
+      <div class="field"><label for="cSenha">Senha</label><input type="password" id="cSenha" autocomplete="current-password"></div>
+      <p class="conta-erro" id="entrarErro" role="alert"></p>
+      <button type="submit" class="btn btn-primary">Entrar</button>
+      <button type="button" class="btn-texto" id="btnBackupEntrada" hidden>Baixar backup deste aparelho</button>
+      <p class="conta-nota">Sem acesso ou esqueceu a senha? Fale com o administrador.</p>
+    </form>
+  </div>
+</section>
 
 <!-- Ícones reutilizados pelos botões -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -29,6 +46,9 @@
     <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
     <symbol id="i-banco" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></symbol>
     <symbol id="i-nuvem" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.9 11 3.8 3.8 0 0 1 17.5 18.5z"/></symbol>
+    <symbol id="i-pessoas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+    <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8L20 3M16 7l3 3"/></symbol>
+    <symbol id="i-bloquear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></symbol>
     <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -183,17 +203,10 @@
 <!-- ============ Conta ============ -->
 <dialog class="modal" id="dlgConta" closedby="any" aria-labelledby="tConta">
   <div class="inv-topo"><h3 id="tConta">Conta</h3><button type="button" class="btn-fechar" id="contaFechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <form class="conta-form" id="frmEntrar" novalidate>
-    <p>Entre para ver os mesmos inventários no celular e no computador.</p>
-    <div class="field"><label for="cEmail">E-mail</label><input type="email" id="cEmail" autocomplete="username" inputmode="email" autocapitalize="none"></div>
-    <div class="field"><label for="cSenha">Senha</label><input type="password" id="cSenha" autocomplete="current-password"></div>
-    <p class="conta-erro" id="entrarErro" role="alert"></p>
-    <button type="submit" class="btn btn-primary">Entrar</button>
-    <p class="conta-nota">O acesso é criado por quem administra o sistema.</p>
-  </form>
-  <div class="conta-form" id="contaAberta" hidden>
+  <div class="conta-form">
     <p><b id="contaEmail"></b><br><span id="contaStatus"></span></p>
     <button type="button" class="btn btn-outline" id="btnSinc"><svg class="ic" aria-hidden="true"><use href="#i-restaurar"/></svg>Sincronizar agora</button>
+    <button type="button" class="btn btn-outline" id="btnContas" hidden><svg class="ic" aria-hidden="true"><use href="#i-pessoas"/></svg>Contas de acesso</button>
     <details class="conta-senha"><summary>Trocar senha</summary>
       <form class="conta-form" id="frmSenha" novalidate>
         <div class="field"><label for="cNova">Senha nova</label><input type="password" id="cNova" autocomplete="new-password"></div>
@@ -203,6 +216,29 @@
     </details>
     <button type="button" class="btn-texto perigo" id="btnSair">Sair da conta</button>
   </div>
+</dialog>
+
+<!-- ============ Contas de acesso (administrador) ============ -->
+<dialog class="modal" id="dlgContas" closedby="any" aria-labelledby="tContas">
+  <div class="inv-topo"><h3 id="tContas">Contas de acesso</h3><button type="button" class="btn-fechar" id="contasFechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <p class="conta-erro" id="contasErro" role="alert"></p>
+  <ul class="inv-lista" id="contasLista"></ul>
+  <div class="acesso-pronto" id="acessoPronto" role="status" hidden>
+    <p>Envie estes dados para a pessoa. A senha não aparece de novo.</p>
+    <pre id="acessoTexto"></pre>
+    <button type="button" class="btn btn-outline" id="btnCopiar">Copiar</button>
+  </div>
+  <form class="conta-form" id="frmConta" novalidate>
+    <h4 id="contaTitulo">Nova conta</h4>
+    <div class="field" id="campoEmailNovo"><label for="nEmail">E-mail</label><input type="email" id="nEmail" autocomplete="off" inputmode="email" autocapitalize="none"></div>
+    <div class="field"><label for="nSenha">Senha inicial</label><input type="text" id="nSenha" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <fieldset class="opcoes" id="campoEquipe"><legend>O que esta pessoa vê</legend>
+      <label><input type="radio" name="equipe" value="propria" checked><span>Só os inventários dela</span></label>
+      <label><input type="radio" name="equipe" value="minha"><span>Os mesmos inventários que eu, e pode alterar</span></label>
+    </fieldset>
+    <p class="conta-erro" id="contaErro" role="alert"></p>
+    <div class="conta-botoes"><button type="submit" class="btn btn-primary" id="contaSalvar">Criar conta</button><button type="button" class="btn-texto" id="contaCancelar" hidden>Cancelar</button></div>
+  </form>
 </dialog>
 
 <!-- ============ Câmera ============ -->

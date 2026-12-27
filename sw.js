@@ -1,6 +1,6 @@
 /* Guarda o app para abrir sem internet. Rede primeiro: com sinal, sempre a versão nova.
    Só cuida dos arquivos do site; os bens ficam no IndexedDB. */
-var CACHE = "plaqueta-3";
+var CACHE = "plaqueta-4";
 var ARQUIVOS = ["./", "css/app.css", "fontes/inter.woff2", "js/jspdf.umd.min.js", "js/util.js", "js/banco.js",
   "js/relatorio.js", "js/supabase.js", "js/config.js", "js/nuvem.js", "js/app.js", "icones/icone.svg", "icones/icone-192.png", "manifest.webmanifest"];
 

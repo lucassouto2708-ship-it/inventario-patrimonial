@@ -69,6 +69,35 @@ input[type=file]{display:none}
 .btn-conta[data-tipo=erro]::after,.btn-conta[data-tipo=login]::after{background:#ff8a7d}
 .topo .topo-nome p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ---------- Entrada ---------- */
+.entrada{display:none}
+.fechado>.entrada{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px 16px;background:var(--topo)}
+.fechado>:is(.topo,.tela,.abas,.aviso-instalar){display:none}
+body.fechado{padding-bottom:0}
+.entrada-caixa{width:min(400px,100%);display:grid;justify-items:center;color:#fff}
+.entrada .marca{width:72px;height:50px}
+.entrada h1{margin:14px 0 24px;font-size:26px;line-height:1.2;text-align:center}
+.entrada form{width:100%;padding:22px 20px;border-radius:8px;background:var(--cartao);color:var(--tinta)}
+.entrada .btn-primary{min-height:50px;font-size:16px}
+.entrada .btn-texto{justify-content:center}
+.entrada .conta-nota{text-align:center;text-wrap:balance}
+
+/* ---------- Contas de acesso ---------- */
+.conta-item{flex:1;min-width:0;min-height:60px;padding:9px 0;line-height:1.35;display:grid;align-content:center}
+.conta-item b{font-size:15px;overflow-wrap:anywhere}
+.conta-item span{font-size:14px;color:var(--apoio)}
+.bloqueada .conta-item b{text-decoration:line-through}
+#dlgContas h4{margin:0;font-size:16px;overflow-wrap:anywhere}
+#dlgContas>.conta-erro{color:var(--perigo);font-weight:600;font-size:15px;margin-bottom:12px}
+.opcoes{border:0;margin:0;padding:0}
+.opcoes legend{padding:0;font-size:15px;font-weight:600}
+.opcoes label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.opcoes input[type=radio]{width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:var(--marca-texto)}
+.conta-botoes{display:flex;flex-wrap:wrap;gap:10px}
+.conta-botoes .btn{flex:1}
+.acesso-pronto{margin-bottom:18px;padding:14px;border-radius:6px;background:var(--suave);font-size:15px}
+.acesso-pronto pre{margin:10px 0 12px;font:600 15px/1.5 Inter,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+
 /* ---------- Conta ---------- */
 .conta-form{display:grid;gap:14px}
 .conta-form p{font-size:15px;color:var(--apoio);overflow-wrap:anywhere}

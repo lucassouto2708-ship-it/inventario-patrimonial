@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v8 (27/12/2026)
+
+- **Login obrigatório:** a primeira tela de quem abre o link é a de entrada.
+- **Contas de acesso dentro do app:** o administrador cria contas, define se a pessoa vê só os inventários dela ou os mesmos que ele, redefine senha e bloqueia.
+- Quem tinha bens guardados sem conta pode baixar o backup na tela de entrada ou enviá-los ao entrar.
+
 ## v7 (27/12/2026)
 
 - **Conta e nuvem:** os mesmos inventários e fotos em todos os aparelhos, com cada conta isolada das outras.

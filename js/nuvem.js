@@ -16,7 +16,9 @@
 
   /* ---------- Estado mostrado na tela ---------- */
   function mudarEstado(tipo, texto){
-    estado = { tipo:tipo, texto:texto, email:S.meta ? S.meta.email : "" };
+    // Sem conta, ou com o acesso encerrado, o app mostra a tela de entrada até o servidor aceitar de novo.
+    if(S.meta && S.meta.barrado){ tipo="login"; texto=S.meta.barrado; }
+    estado = { tipo:tipo, texto:texto, email:S.meta ? S.meta.email : "", admin:!!(S.meta && S.meta.admin), fechado:!S.meta || !!S.meta.barrado };
     ouvintes.forEach(function(f){ f(estado); });
   }
   function plural(n, um, varios){ return n + " " + (n===1 ? um : varios); }
@@ -261,7 +263,7 @@
   }
 
   /* ---------- Ciclo ---------- */
-  function semRede(e){ return !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(String(e && e.message || e)); }
+  function semRede(e){ return !navigator.onLine || (e && e.name==="AuthRetryableFetchError") || /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(String(e && e.message || e)); }
   function semLogin(e){ return e && (e.status===401 || String(e.statusCode)==="401" || e.code==="PGRST301" || e.code==="PGRST303" || /jwt|sem sessão/i.test(e.message||"")); }
 
   async function sincronizar(){
@@ -271,16 +273,21 @@
     rodando=true; clearTimeout(timer);
     mudarEstado("trabalhando", "Sincronizando");
     try{
-      var s=(await sb.auth.getSession()).data.session;
+      var g=await sb.auth.getSession(), s=g.data.session;
+      if(g.error) throw g.error;
       if(!s) throw new Error("sem sessão");
       if(s.user.id!==S.meta.usuario) throw new Error("sem sessão");
+      await conferirPerfil(s.user.id);
       var falhas=await receber();
       falhas+=await enviar();
       if(falhas) mudarEstado("erro", plural(falhas,"item","itens")+" com problema");
       else mostrarParado();
     }catch(e){
       if(semRede(e)) mudarEstado("offline", navigator.onLine ? "Nuvem fora do ar" : "Sem internet");
-      else if(semLogin(e)) mudarEstado("login", "Entre de novo");
+      else if(e.bloqueada || semLogin(e)){
+        await aplicar({ sinc:{ meta:Object.assign({}, S.meta, { barrado:e.bloqueada ? "Acesso bloqueado" : "Entre de novo" }) } });
+        mostrarParado();
+      }
       else{ console.error(e); mudarEstado("erro", "Falha ao sincronizar"); }
     }finally{
       rodando=false;
@@ -295,23 +302,35 @@
   }
 
   /* ---------- Conta ---------- */
+  function lerPerfil(id){ return sb.from("perfis").select("equipe_id,papel,ativo").eq("id", id).maybeSingle(); }
+  // Conta bloqueada não dá erro no banco, só devolve vazio; por isso é conferida a cada ciclo.
+  async function conferirPerfil(id){
+    var p=await lerPerfil(id);
+    if(p.error) throw p.error;
+    if(!p.data || !p.data.ativo){ var e=new Error("conta bloqueada"); e.bloqueada=true; throw e; }
+    if(p.data.equipe_id!==S.meta.equipe) throw new Error("conta mudou de equipe: saia e entre de novo");
+    var admin=p.data.papel==="admin";
+    if(admin!==!!S.meta.admin || S.meta.barrado) await aplicar({ sinc:{ meta:Object.assign({}, S.meta, { admin:admin, barrado:"" }) } });
+  }
   async function entrar(email, senha){
     var r=await sb.auth.signInWithPassword({ email:email, password:senha });
     if(r.error) throw new Error(semRede(r.error) ? "Sem conexão. Tente de novo quando houver internet."
+      : /banned/i.test(r.error.message) ? "Este acesso está bloqueado. Fale com o administrador."
       : /invalid/i.test(r.error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: "+r.error.message);
     async function desistir(msg){ await sb.auth.signOut({ scope:"local" }); if(msg) throw new Error(msg); return false; }
 
-    var u=r.data.user, p=await sb.from("perfis").select("equipe_id").eq("id", u.id).maybeSingle();
+    var u=r.data.user, p=await lerPerfil(u.id);
     if(p.error) return desistir("Não foi possível abrir a conta. Tente de novo.");
-    if(!p.data) return desistir("Esta conta ainda não foi liberada no sistema.");
+    if(!p.data || !p.data.ativo) return desistir("Este acesso está bloqueado. Fale com o administrador.");
     if(S.meta && (S.meta.usuario!==u.id || S.meta.equipe!==p.data.equipe_id)){
       return desistir("Este aparelho guarda inventários da conta "+S.meta.email+". Entre com ela e use Sair antes de trocar.");
     }
     if(!S.meta){
       var n=app.dados().records.length;
       if(n && !confirm("Enviar para a conta "+u.email+" os "+n+" bem(ns) que já estão neste aparelho?")) return desistir();
-      await aplicar({ sinc:{ meta:{ usuario:u.id, equipe:p.data.equipe_id, email:u.email } } });
+      await aplicar({ sinc:{ meta:{ usuario:u.id, equipe:p.data.equipe_id, email:u.email, admin:p.data.papel==="admin" } } });
     }
+    else if(S.meta.barrado) await aplicar({ sinc:{ meta:Object.assign({}, S.meta, { barrado:"" }) } });
     agendar(0);
     return true;
   }
@@ -332,6 +351,16 @@
       : /least|short|weak|characters/i.test(r.error.message) ? "Senha fraca. Use pelo menos 8 caracteres, com letras e números." : "Não foi possível trocar a senha.");
   }
 
+  // Administração de contas: quem decide se pode é o servidor (supabase/functions/contas).
+  async function contas(acao, dados){
+    if(!navigator.onLine) throw new Error("Sem internet. As contas só podem ser alteradas com conexão.");
+    var r=await sb.functions.invoke("contas", { body:Object.assign({ acao:acao }, dados) });
+    if(!r.error) return r.data;
+    var msg=null;
+    try{ msg=(await r.error.context.json()).erro; }catch(e){}
+    throw new Error(msg || "Não foi possível falar com o servidor. Tente de novo.");
+  }
+
   function iniciar(a){
     app=a; S=a.sinc||{};
     if(!cfg.url || !window.supabase) return false;
@@ -344,6 +373,6 @@
     return true;
   }
 
-  P.nuvem={ iniciar:iniciar, agendar:agendar, sincronizar:sincronizar, entrar:entrar, sair:sair, trocarSenha:trocarSenha,
+  P.nuvem={ iniciar:iniciar, agendar:agendar, sincronizar:sincronizar, entrar:entrar, sair:sair, trocarSenha:trocarSenha, contas:contas,
     aoMudar:function(f){ ouvintes.push(f); f(estado); } };
 })();

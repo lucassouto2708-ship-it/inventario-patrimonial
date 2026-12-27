@@ -21,11 +21,14 @@ create table if not exists public.perfis (
   equipe_id uuid not null references public.equipes (id) on delete cascade,
   email     text not null default ''
 );
+-- papel: 'admin' cria e bloqueia contas. ativo = false fecha o acesso aos dados na hora.
+alter table public.perfis add column if not exists papel text not null default 'membro' check (papel in ('admin', 'membro'));
+alter table public.perfis add column if not exists ativo boolean not null default true;
 create index if not exists perfis_equipe on public.perfis (equipe_id);
 
 create or replace function privado.minha_equipe() returns uuid
 language sql stable security definer set search_path = '' as $$
-  select equipe_id from public.perfis where id = auth.uid()
+  select equipe_id from public.perfis where id = auth.uid() and ativo
 $$;
 
 -- ---------- Inventários e bens ----------
@@ -112,13 +115,14 @@ create or replace trigger historico after update on public.inventarios for each 
 create or replace trigger historico after update on public.bens        for each row execute function privado.guardar_historico();
 create or replace trigger reviver   after insert or update on public.bens for each row execute function privado.reviver_inventario();
 
--- Conta nova nasce com a própria equipe, isolada das outras.
+-- Conta nova nasce com a própria equipe, isolada das outras. A primeira de todas é a do administrador.
 create or replace function privado.nova_conta() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare nova uuid;
 begin
   insert into public.equipes (nome) values (coalesce(new.email, 'Equipe')) returning id into nova;
-  insert into public.perfis (id, equipe_id, email) values (new.id, nova, coalesce(new.email, ''));
+  insert into public.perfis (id, equipe_id, email, papel)
+  values (new.id, nova, coalesce(new.email, ''), case when exists (select 1 from public.perfis) then 'membro' else 'admin' end);
   return new;
 end $$;
 create or replace trigger nova_conta after insert on auth.users for each row execute function privado.nova_conta();
@@ -131,9 +135,15 @@ begin
     insert into public.equipes (nome) values (coalesce(u.email, 'Equipe')) returning id into nova;
     insert into public.perfis (id, equipe_id, email) values (u.id, nova, coalesce(u.email, ''));
   end loop;
+  -- Sempre há um administrador: se não houver nenhum, é a conta mais antiga.
+  if not exists (select 1 from public.perfis where papel = 'admin') then
+    update public.perfis set papel = 'admin'
+     where id = (select p.id from public.perfis p join auth.users a on a.id = p.id order by a.created_at limit 1);
+  end if;
 end $$;
 
--- Colocar uma pessoa na equipe de outra. Rodar no SQL Editor, antes do primeiro acesso dela:
+-- Contas são criadas pelo app (função supabase/functions/contas). Isto é só para mudar alguém de equipe depois,
+-- no SQL Editor, antes do primeiro acesso da pessoa:
 --   select privado.juntar_na_equipe('novo@exemplo.com', 'dono@exemplo.com');
 create or replace function privado.juntar_na_equipe(quem text, dono text) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -161,6 +171,10 @@ revoke all on public.equipes, public.perfis, public.inventarios, public.bens, pu
 grant usage on schema public to authenticated;
 grant select on public.equipes, public.perfis, public.historico to authenticated;
 grant select, insert, update on public.inventarios, public.bens to authenticated;
+-- A função "contas" usa a chave de serviço e só precisa destas duas tabelas.
+grant usage on schema public to service_role;
+grant select, update on public.perfis to service_role;
+grant select, delete on public.equipes to service_role;
 
 drop policy if exists "minha equipe" on public.equipes;
 create policy "minha equipe" on public.equipes for select to authenticated
