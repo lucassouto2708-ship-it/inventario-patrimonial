@@ -1,5 +1,5 @@
 // Edge Function "contas": o administrador cria acessos, troca senha e bloqueia, de dentro do app.
-// Publicar com "Verify JWT" desligado: a função confere a sessão e o papel de quem chama.
+// A função confere a sessão e o papel de quem chama, com "Verify JWT" ligado ou desligado no painel.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
