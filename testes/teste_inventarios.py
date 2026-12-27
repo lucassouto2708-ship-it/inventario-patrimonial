@@ -85,7 +85,7 @@ with sync_playwright() as p:
 
     _, pdf = baixar(g, "#btnPdfAll", "a.pdf")
     txt = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), "-"], capture_output=True).stdout.decode("utf-8")
-    ok("relatório só com os bens do inventário aberto", "2 bem(ns)" in txt and "Copa" not in txt)
+    ok("relatório só com os bens do inventário aberto", "Conferência de 2 bens" in txt and "Copa" not in txt)
 
     nome, um = baixar(g, "#btnBackup", "um.json")
     d = json.loads(um.read_text(encoding="utf-8"))

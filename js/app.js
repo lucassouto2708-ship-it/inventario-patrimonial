@@ -54,7 +54,7 @@
   grpSetor.addEventListener("toggle", resumirSetor);
 
   /* ---------- Imagem: compressão e rotação ---------- */
-  function compressImage(source, cb){
+  function compressImage(source, cb, falhou){
     var img=new Image();
     img.onload=function(){
       var MAX=1200;
@@ -67,9 +67,9 @@
       ctx.fillStyle="#fff"; ctx.fillRect(0,0,cw,ch);
       ctx.drawImage(img,0,0,cw,ch);
       cb(canvas.toDataURL("image/jpeg",0.82));
-      if(source instanceof Blob) URL.revokeObjectURL(source);
+      if(source instanceof Blob) URL.revokeObjectURL(img.src);
     };
-    img.onerror=function(){ toast("Não foi possível ler a imagem.", "error"); };
+    img.onerror=function(){ toast("Não foi possível ler a imagem.", "error"); if(falhou) falhou(); };
     img.src = source instanceof Blob ? URL.createObjectURL(source) : source;
   }
 
@@ -397,7 +397,12 @@
   $("btnUploadFoto").addEventListener("click", function(){ $("fileFoto").click(); });
   $("fileFoto").addEventListener("change", function(e){
     var files=Array.prototype.slice.call(e.target.files||[]);
-    files.forEach(function(file){ compressImage(file, addFoto); });
+    // Uma de cada vez, para entrarem na ordem escolhida.
+    files.reduce(function(antes, file){
+      return antes.then(function(){
+        return new Promise(function(ok){ compressImage(file, function(d){ addFoto(d); ok(); }, ok); });
+      });
+    }, Promise.resolve());
     e.target.value="";
   });
 

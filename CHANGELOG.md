@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v10 (27/12/2026)
+
+- **Relatório em PDF redesenhado:** fotos em grade, quantas páginas forem necessárias, continuação identificada, resumo no topo e página N de M.
+- Cada bem mostra o próprio setor; antes, todos saíam com o setor do primeiro.
+- Nome do arquivo sem quebra nos acentos e fotos na ordem em que foram escolhidas.
+
 ## v9 (27/12/2026)
 
 - **Usuário não precisa de e-mail:** basta um nome, e nada é enviado nem verificado.

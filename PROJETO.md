@@ -78,15 +78,13 @@ Inventário (store `inventarios`, banco na versão 2): `{ id, nome, criadoEm }`.
 Backup JSON: `{ app:"inventario-tombamento", versao:4, exportadoEm, inventarios:[...], records:[...] }`; backups 1 a 3, sem `inventarios`, entram no inventário aberto;
 `normalizeFotos()` aceita também foto como string simples e backups antigos.
 
-## 6. Regras visuais do PDF (já implementadas)
+## 6. Regras visuais do PDF
 
-- Página A4, margem `M=13mm`; faixa azul `#1d4e89` de 22mm.
-- Título: `Inventário Patrimonial — Tombamento de Bens`; `Setor:` em negrito; direita: `N bem(ns) | Página k`; linha itálica pequena `Relatório: …`.
-- Caixa de cada bem com borda cinza clara; foto à esquerda (máx. 56×46mm), texto à direita.
-- Linhas: `Bem N`, `Nº do patrimônio:`, `Data: dd/mm/aaaa`, `Descrição:` (quebra conforme largura).
-- Fotos: `Foto N` em azul negrito e legenda da foto em cinza pequeno.
-- Código antigo de **duas colunas** existe em `drawReport`, mas está desligado em `var two = false;` (usuário pediu empilhamento vertical). Só reativar se solicitado.
-- Assinaturas na última página: `Responsável pelo setor` e `Conferidor do patrimônio`.
+- A4, margem 14mm. Topo azul `#1d4e89` completo na primeira página (resumo com bens, fotos, período e setores) e compacto nas demais.
+- Bens empilhados um abaixo do outro. Em cada um: faixa `Bem N · Nº`, primeira foto à esquerda, dados à direita (patrimônio, setor, data, descrição) e as outras fotos em grade de 3, com `Foto N` e legenda.
+- **Nada passa do rodapé.** O que não cabe segue na próxima página, com a faixa repetida: `(continuação)` e quais fotos estão ali (`Fotos 8 a 16 de 31`).
+- Rodapé com `Página N de M`. Assinaturas (`Responsável pelo setor` e `Conferidor do patrimônio`) só na última página.
+- Mexeu no desenho, rode `python testes/teste_relatorio.py`: mede a posição de cada foto e palavra no PDF gerado.
 
 ## 7. Testes
 
@@ -98,15 +96,9 @@ python testes/teste_front.py           # dados após recarregar, 320 a 1280px, t
 
 ## 8. Pendências
 
-Defeitos herdados da v4, mantidos porque a correção muda o documento gerado (decidir antes):
+Os defeitos herdados da v4 (vários setores, 6 fotos ou mais, acento no nome do arquivo, ordem das fotos e duas abas) foram resolvidos até a v10.
 
-1. **Relatório de todos com mais de um setor:** o cabeçalho mostra só o setor do primeiro bem.
-2. **Bem com 6 fotos ou mais:** as fotos passam do fim da folha e as assinaturas ficam por cima.
-3. **Nome do arquivo com acento:** `Inventário` vira `inventa-rio`.
-4. **Duas abas abertas ao mesmo tempo:** a última que salva apaga o que a outra gravou.
-5. Fotos carregadas juntas podem entrar fora da ordem escolhida.
-
-O item 4 foi resolvido na v7.
+Ideias em aberto: responsável pela guarda e estado de conservação em cada bem, busca e filtro, aviso de plaqueta repetida, exportar planilha.
 
 ## 10. Nuvem (Supabase)
 
