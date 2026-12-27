@@ -22,7 +22,7 @@
     <h1 id="tEntrada">Inventário Patrimonial</h1>
     <form class="conta-form" id="frmEntrar" novalidate hidden>
       <p id="entradaAviso" hidden></p>
-      <div class="field"><label for="cEmail">E-mail</label><input type="email" id="cEmail" autocomplete="username" inputmode="email" autocapitalize="none"></div>
+      <div class="field"><label for="cEmail">Usuário ou e-mail</label><input type="text" id="cEmail" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
       <div class="field"><label for="cSenha">Senha</label><input type="password" id="cSenha" autocomplete="current-password"></div>
       <p class="conta-erro" id="entrarErro" role="alert"></p>
       <button type="submit" class="btn btn-primary">Entrar</button>
@@ -64,6 +64,7 @@
       <h1>Inventário Patrimonial</h1>
       <p id="nuvemTexto" role="status">Tombamento de bens</p>
     </div>
+    <button type="button" class="btn-topo" id="btnUsuarios" hidden><svg class="ic" aria-hidden="true"><use href="#i-pessoas"/></svg>Usuários</button>
     <button type="button" class="btn-tema btn-conta" id="btnConta" aria-haspopup="dialog" aria-label="Conta" hidden><svg class="ic" aria-hidden="true"><use href="#i-nuvem"/></svg></button>
     <button type="button" class="btn-tema" id="btnTema">
       <span class="so-claro"><svg class="ic" aria-hidden="true"><use href="#i-lua"/></svg><span class="oculto">Usar tema escuro</span></span>
@@ -181,6 +182,21 @@
         <button type="button" class="btn btn-primary btn-instalar" hidden>Instalar no aparelho</button>
       </div>
     </section>
+
+    <!-- ============ Usuários (administrador) ============ -->
+    <section class="cartao" data-secao="usuarios" id="secUsuarios" aria-labelledby="tUsuarios" hidden>
+      <div class="cartao-topo">
+        <div><h2 id="tUsuarios">Usuários</h2><p class="sub" id="usuariosTotal"></p></div>
+        <button type="button" class="btn btn-primary" id="btnNovoUsuario"><svg class="ic" aria-hidden="true"><use href="#i-novo"/></svg>Novo usuário</button>
+      </div>
+      <p class="conta-erro usuarios-erro" id="contasErro" role="alert"></p>
+      <div class="acesso-pronto" id="acessoPronto" role="status" hidden>
+        <p>Envie estes dados para a pessoa. A senha não aparece de novo.</p>
+        <pre id="acessoTexto"></pre>
+        <button type="button" class="btn btn-outline" id="btnCopiar">Copiar</button>
+      </div>
+      <ul class="usuarios-lista" id="contasLista"></ul>
+    </section>
   </div>
 </main>
 
@@ -188,6 +204,7 @@
   <button type="button" data-ir="cadastro" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-novo"/></svg>Cadastrar</button>
   <button type="button" data-ir="bens"><svg class="ic" aria-hidden="true"><use href="#i-lista"/></svg><span>Bens <b id="abaContador"></b></span></button>
   <button type="button" data-ir="backup"><svg class="ic" aria-hidden="true"><use href="#i-banco"/></svg>Backup</button>
+  <button type="button" data-ir="usuarios" id="abaUsuarios" hidden><svg class="ic" aria-hidden="true"><use href="#i-pessoas"/></svg>Usuários</button>
 </nav>
 
 <!-- ============ Inventários ============ -->
@@ -206,7 +223,6 @@
   <div class="conta-form">
     <p><b id="contaEmail"></b><br><span id="contaStatus"></span></p>
     <button type="button" class="btn btn-outline" id="btnSinc"><svg class="ic" aria-hidden="true"><use href="#i-restaurar"/></svg>Sincronizar agora</button>
-    <button type="button" class="btn btn-outline" id="btnContas" hidden><svg class="ic" aria-hidden="true"><use href="#i-pessoas"/></svg>Contas de acesso</button>
     <details class="conta-senha"><summary>Trocar senha</summary>
       <form class="conta-form" id="frmSenha" novalidate>
         <div class="field"><label for="cNova">Senha nova</label><input type="password" id="cNova" autocomplete="new-password"></div>
@@ -218,26 +234,19 @@
   </div>
 </dialog>
 
-<!-- ============ Contas de acesso (administrador) ============ -->
-<dialog class="modal" id="dlgContas" closedby="any" aria-labelledby="tContas">
-  <div class="inv-topo"><h3 id="tContas">Contas de acesso</h3><button type="button" class="btn-fechar" id="contasFechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-  <p class="conta-erro" id="contasErro" role="alert"></p>
-  <ul class="inv-lista" id="contasLista"></ul>
-  <div class="acesso-pronto" id="acessoPronto" role="status" hidden>
-    <p>Envie estes dados para a pessoa. A senha não aparece de novo.</p>
-    <pre id="acessoTexto"></pre>
-    <button type="button" class="btn btn-outline" id="btnCopiar">Copiar</button>
-  </div>
+<!-- ============ Novo usuário ou nova senha ============ -->
+<dialog class="modal" id="dlgUsuario" closedby="any" aria-labelledby="contaTitulo">
+  <div class="inv-topo"><h3 id="contaTitulo">Novo usuário</h3><button type="button" class="btn-fechar" id="usuarioFechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <form class="conta-form" id="frmConta" novalidate>
-    <h4 id="contaTitulo">Nova conta</h4>
-    <div class="field" id="campoEmailNovo"><label for="nEmail">E-mail</label><input type="email" id="nEmail" autocomplete="off" inputmode="email" autocapitalize="none"></div>
-    <div class="field"><label for="nSenha">Senha inicial</label><input type="text" id="nSenha" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-    <fieldset class="opcoes" id="campoEquipe"><legend>O que esta pessoa vê</legend>
-      <label><input type="radio" name="equipe" value="propria" checked><span>Só os inventários dela</span></label>
-      <label><input type="radio" name="equipe" value="minha"><span>Os mesmos inventários que eu, e pode alterar</span></label>
+    <div class="field" id="campoEmailNovo"><label for="nEmail">Usuário</label><input type="text" id="nEmail" placeholder="Ex.: joao ou camara.santarita" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="dica">Pode ser um nome ou um e-mail. Nada é enviado nem verificado.</span></div>
+    <div class="field"><label for="nSenha">Senha</label><input type="text" id="nSenha" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <fieldset class="opcoes" id="campoTipo"><legend>Tipo de conta</legend>
+      <label><input type="radio" name="tipo" value="proprio" checked><span><b>Usuário</b> vê só os inventários dele</span></label>
+      <label><input type="radio" name="tipo" value="equipe"><span><b>Equipe</b> vê e altera os mesmos inventários que você</span></label>
+      <label><input type="radio" name="tipo" value="admin"><span><b>Administrador</b> tem o mesmo acesso que você, inclusive aos usuários</span></label>
     </fieldset>
     <p class="conta-erro" id="contaErro" role="alert"></p>
-    <div class="conta-botoes"><button type="submit" class="btn btn-primary" id="contaSalvar">Criar conta</button><button type="button" class="btn-texto" id="contaCancelar" hidden>Cancelar</button></div>
+    <button type="submit" class="btn btn-primary" id="contaSalvar">Criar usuário</button>
   </form>
 </dialog>
 

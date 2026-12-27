@@ -116,7 +116,8 @@ O item 4 foi resolvido na v7.
 - **Fotos** têm como nome o SHA-256 do conteúdo, então a mesma foto não sobe duas vezes. O app nunca apaga foto da nuvem.
 - **Permissão:** cada conta nasce numa equipe própria e só vê a equipe dela (RLS). O cadastro público fica desligado.
 - **Entrada:** o app nasce fechado (`body.fechado`) e só abre com uma conta aceita. Quem já entrou usa sem internet. Isso é tela; quem protege os dados é o RLS.
-- **Contas:** a primeira conta é a do administrador (`perfis.papel`). Ele cria, redefine senha e bloqueia pelo app, via função `contas`, que confere sessão e papel no servidor. Publicada pelo painel, com "Verify JWT" ligado.
+- **Usuário sem e-mail:** quem digita só um nome entra como `nome@usuario.invalid` (domínio reservado, `paraLogin` em `js/nuvem.js`). Nenhum e-mail é enviado.
+- **Contas:** tipos Usuário (equipe própria), Equipe (mesma equipe de quem criou) e Administrador (mesma equipe, mais a gestão de usuários). A primeira conta é a principal: nenhum outro administrador a bloqueia ou troca a senha dela. Tudo pelo app, via função `contas`, que confere sessão e papel no servidor. Publicada pelo painel, com "Verify JWT" ligado.
 - **Bloqueio:** `perfis.ativo = false` corta os dados na hora; o ban do Supabase impede novo login; `meta.barrado` mantém a tela fechada no aparelho. Um aparelho bloqueado enquanto está sem internet só fecha ao reconectar.
 - **Testes:** `cd testes && npm install`, `node testes/regras.test.mjs` e `python testes/teste_nuvem.py` rodam o `schema.sql` real num Postgres local.
 - **Plano grátis:** 500 MB de banco, 1 GB de fotos, 5 GB de tráfego por mês; o projeto é pausado após 7 dias sem uso.

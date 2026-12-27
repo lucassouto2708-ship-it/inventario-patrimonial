@@ -227,22 +227,38 @@ try:
         ok("a própria conta volta normalmente", len(bens(velho)) == n_bens)
 
         # ---- Contas criadas dentro do app ----
-        ok("só o administrador vê o botão de contas", not outro.evaluate("!btnContas.hidden") and velho.evaluate("!btnContas.hidden"))
-        erro = outro.evaluate("Plaqueta.nuvem.contas('criar',{email:'x@exemplo.test',senha:'senha-de-teste-1'}).then(()=>'criou',e=>e.message)")
+        ok("só o administrador vê os usuários", not outro.locator("#secUsuarios").is_visible() and velho.locator("#secUsuarios").is_visible())
+        erro = outro.evaluate("Plaqueta.nuvem.contas('criar',{email:'x@exemplo.test',senha:'senha-de-teste-1',tipo:'admin'}).then(()=>'criou',e=>e.message)")
         ok("servidor recusa quem não é administrador", "administrador" in erro and not sql("select 1 from perfis where email='x@exemplo.test'"), erro)
         semlogin = outro.evaluate("fetch('/functions/v1/contas',{method:'POST',body:'{\"acao\":\"listar\"}'}).then(r=>r.status)")
         ok("e quem não entrou", semlogin == 401)
 
-        def criar(email, minha):
-            velho.fill("#nEmail", email); senha = velho.input_value("#nSenha")
-            velho.check(f"[name=equipe][value={'minha' if minha else 'propria'}]"); velho.click("#contaSalvar"); velho.wait_for_function("e => acessoTexto.textContent.includes(e)", arg=email)
+        def criar(usuario, tipo, g=None, mostra=None):
+            g = g or velho
+            g.click("#btnNovoUsuario"); g.fill("#nEmail", usuario); senha = g.input_value("#nSenha")
+            g.check(f"[name=tipo][value={tipo}]"); g.click("#contaSalvar"); g.wait_for_selector("#dlgUsuario", state="hidden")
+            g.wait_for_function("e => acessoTexto.textContent.includes('Usuário: '+e+'\\n')", arg=mostra or usuario)
             return senha
 
-        velho.click("#btnConta"); velho.click("#btnContas"); velho.wait_for_selector("#contasLista li")
-        s1 = criar("colega@exemplo.test", True); s2 = criar("cliente@exemplo.test", False)
+        velho.wait_for_selector("#contasLista li")
+        s1 = criar("colega@exemplo.test", "equipe"); s2 = criar("cliente@exemplo.test", "proprio")
         ok("mostra link, e-mail e senha para enviar", all(x in velho.inner_text("#acessoTexto") for x in (URL, "cliente@exemplo.test", s2)) and len(s2) == 10 and s1 != s2)
-        velho.fill("#nEmail", "cliente@exemplo.test"); velho.click("#contaSalvar"); velho.wait_for_function("contaErro.textContent")
-        ok("e-mail repetido avisa", "Já existe" in velho.inner_text("#contaErro"))
+        velho.click("#btnNovoUsuario"); velho.fill("#nEmail", "cliente@exemplo.test"); velho.click("#contaSalvar"); velho.wait_for_function("contaErro.textContent")
+        ok("usuário repetido avisa", "Já existe" in velho.inner_text("#contaErro")); velho.click("#usuarioFechar")
+
+        # Usuário sem e-mail e outro administrador
+        s4 = criar("João da Silva", "proprio", mostra="joao.da.silva")
+        joao = aparelho(b, True); entrar(joao, "João da Silva", s4)
+        ok("cria e entra só com nome de usuário, sem e-mail", joao.locator("main").is_visible() and joao.evaluate("contaEmail.textContent") == "joao.da.silva")
+        s5 = criar("socio", "admin"); socio = aparelho(b, True); entrar(socio, "socio", s5)
+        ok("novo administrador vê os mesmos inventários", bens(socio) == bens(velho) and len(bens(socio)) > 0)
+        ir(socio, "usuarios"); socio.wait_for_selector("#contasLista li"); s6 = criar("terceiro", "admin", socio)
+        ok("administrador criado também cria administrador", len(sql("select 1 from perfis where papel='admin'")) == 3)
+        socio.click("[aria-label='Bloquear terceiro']"); socio.wait_for_selector("[aria-label='Desbloquear terceiro']")
+        ok("e bloqueia outro administrador", len(sql("select 1 from perfis where email like 'terceiro@%' and not ativo")) == 1)
+        velho.reload(); pronto(velho); velho.wait_for_selector("#contasLista li")
+        txt = velho.inner_text("#contasLista")
+        ok("lista mostra todos, com tipo e último login", all(x in txt for x in ("socio", "joao.da.silva", "terceiro", "Nunca entrou", "Último login em", "Bloqueado")) and "usuario.invalid" not in txt and "7 usuários" in velho.inner_text("#usuariosTotal"), velho.inner_text("#usuariosTotal"))
         ok("não sobra equipe vazia", len(sql("select 1 from equipes e where not exists (select 1 from perfis p where p.equipe_id=e.id)")) == 0)
 
         colega = aparelho(b, True); entrar(colega, "colega@exemplo.test", s1)
@@ -263,10 +279,12 @@ try:
         ok("bloqueado não entra", "bloqueado" in cliente.inner_text("#entrarErro"))
         velho.click("[aria-label='Desbloquear cliente@exemplo.test']"); velho.wait_for_selector("[aria-label='Bloquear cliente@exemplo.test']")
         entrar(cliente, "cliente@exemplo.test", s2); ok("desbloqueado volta com os dados", any(x.startswith("70:") for x in bens(cliente)))
-        velho.click("[aria-label='Trocar senha de cliente@exemplo.test']"); s3 = velho.input_value("#nSenha"); velho.click("#contaSalvar"); velho.wait_for_function("s => acessoTexto.textContent.includes(s)", arg=s3)
+        velho.click("[aria-label='Trocar senha de cliente@exemplo.test']"); velho.wait_for_selector("#dlgUsuario", state="visible"); s3 = velho.input_value("#nSenha"); velho.click("#contaSalvar"); velho.wait_for_function("s => acessoTexto.textContent.includes(s)", arg=s3)
         novo_ap = aparelho(b); entrar(novo_ap, "cliente@exemplo.test", s3); ok("administrador redefine a senha", len(bens(novo_ap)) == 1)
         ana = sql("select id from perfis where email='ana@exemplo.test'")[0]["id"]
-        ok("administrador não se bloqueia sem querer", "administrador" in velho.evaluate("id=>Plaqueta.nuvem.contas('bloquear',{id:id,ativo:false}).then(()=>'ok',e=>e.message)", ana))
+        bloq = "id=>Plaqueta.nuvem.contas('bloquear',{id:id,ativo:false}).then(()=>'ok',e=>e.message)"
+        ok("administrador não se bloqueia sem querer", "sua conta" in velho.evaluate(bloq, ana))
+        ok("nem outro administrador derruba a conta principal", "principal" in socio.evaluate(bloq, ana) and socio.evaluate("id=>Plaqueta.nuvem.contas('senha',{id:id,senha:'tomada-de-conta'}).then(()=>'ok',e=>e.message)", ana) != "ok")
 
         # ---- Já logado, abre sem internet direto no app ----
         campo = aparelho(b, True, "allow"); entrar(campo, "colega@exemplo.test", s1); campo.evaluate("navigator.serviceWorker.ready.then(()=>1)"); campo.reload(); pronto(campo); sinc(campo)

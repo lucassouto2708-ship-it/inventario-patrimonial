@@ -780,7 +780,7 @@
       $("btnConta").setAttribute("aria-label", "Conta: "+e.texto);
       $("contaStatus").textContent=e.texto;
       $("contaEmail").textContent=e.email;
-      $("btnContas").hidden=!e.admin;
+      mostrarUsuarios(e.admin && !e.fechado);
       if(e.fechado===fechadoAntes) return; // não mexe no formulário a cada mudança de estado
       fechadoAntes=e.fechado;
       abrirApp(!e.fechado);
@@ -802,7 +802,7 @@
     $("frmEntrar").addEventListener("submit", function(e){
       e.preventDefault();
       var email=$("cEmail").value.trim(), senha=$("cSenha").value;
-      if(!email || !senha){ $("entrarErro").textContent="Preencha e-mail e senha."; return; }
+      if(!email || !senha){ $("entrarErro").textContent="Preencha usuário e senha."; return; }
       enviando(this, $("entrarErro"), async function(){
         if(await P.nuvem.entrar(email, senha)) $("cSenha").value="";
       });
@@ -818,7 +818,6 @@
     });
     $("btnSinc").addEventListener("click", function(){ P.nuvem.sincronizar(); });
     $("btnSair").addEventListener("click", function(){ P.nuvem.sair(); });
-    $("btnContas").addEventListener("click", function(){ dlg.close(); abrirContas(); });
   }
   async function enviando(form, erro, fazer){
     var b=form.querySelector("[type=submit]");
@@ -828,38 +827,44 @@
     b.disabled=false;
   }
 
-  /* ---------- Contas de acesso (administrador) ---------- */
-  var dlgContas=$("dlgContas"), contaAlvo=null;
+  /* ---------- Usuários (administrador) ---------- */
+  var dlgUsuario=$("dlgUsuario"), contaAlvo=null;
   function senhaSugerida(){
     var letras="abcdefghjkmnpqrstuvwxyz23456789"; // sem i, l, o, 0 e 1, que confundem
     return Array.from(crypto.getRandomValues(new Uint32Array(10))).map(function(n){ return letras[n%letras.length]; }).join("");
   }
-  function formConta(c){
+  function quando(iso){
+    if(!iso) return "Nunca entrou";
+    var d=new Date(iso);
+    return "Último login em "+d.toLocaleDateString("pt-BR")+" às "+d.toLocaleTimeString("pt-BR",{ hour:"2-digit", minute:"2-digit" });
+  }
+  function abrirUsuario(c){
     contaAlvo=c;
-    $("contaTitulo").textContent=c ? "Nova senha para "+c.email : "Nova conta";
-    $("contaSalvar").textContent=c ? "Trocar senha" : "Criar conta";
-    $("campoEmailNovo").hidden=$("campoEquipe").hidden=!!c;
-    $("contaCancelar").hidden=!c;
+    $("contaTitulo").textContent=c ? "Nova senha para "+P.nuvem.paraNome(c.email) : "Novo usuário";
+    $("contaSalvar").textContent=c ? "Trocar senha" : "Criar usuário";
+    $("campoEmailNovo").hidden=$("campoTipo").hidden=!!c;
     $("nEmail").value=""; $("nSenha").value=senhaSugerida(); $("contaErro").textContent="";
-    if(c) $("nSenha").focus();
+    document.querySelector("[name=tipo][value=proprio]").checked=true;
+    dlgUsuario.showModal(); $(c?"nSenha":"nEmail").focus();
   }
   async function listarContas(){
     $("contasErro").textContent="";
     try{
       var lista=(await P.nuvem.contas("listar")).contas, ul=$("contasLista");
+      $("usuariosTotal").textContent=lista.length+(lista.length===1?" usuário":" usuários");
       ul.innerHTML="";
       lista.forEach(function(c){
-        var li=document.createElement("li"), txt=document.createElement("div");
+        var nome=P.nuvem.paraNome(c.email), li=document.createElement("li"), txt=document.createElement("div");
         txt.className="conta-item";
-        var b=document.createElement("b"), s=document.createElement("span");
-        b.textContent=c.email;
-        s.textContent=(c.eu?"Você · ":"")+(c.papel==="admin"?"Administrador":c.mesmaEquipe?"Vê os seus inventários":"Só os inventários dela")+(c.ativo?"":" · Bloqueada");
-        txt.appendChild(b); txt.appendChild(s); li.appendChild(txt);
+        [["b",nome+(c.eu?" (você)":"")],
+         ["span",(c.papel==="admin"?"Administrador":c.mesmaEquipe?"Equipe: mesmos inventários que você":"Usuário: só os inventários dele")+(c.ativo?"":" · Bloqueado")],
+         ["span",quando(c.ultimoAcesso)]].forEach(function(x){ var e=document.createElement(x[0]); e.textContent=x[1]; txt.appendChild(e); });
+        li.appendChild(txt);
         if(!c.ativo) li.className="bloqueada";
-        if(c.papel!=="admin"){
-          li.appendChild(botaoLista("Trocar senha de","i-chave",c.email,"",function(){ $("acessoPronto").hidden=true; formConta(c); }));
-          li.appendChild(botaoLista(c.ativo?"Bloquear":"Desbloquear", c.ativo?"i-bloquear":"i-salvar", c.email, c.ativo?"perigo":"", async function(){
-            if(c.ativo && !confirm("Bloquear o acesso de "+c.email+"? A pessoa deixa de entrar e de sincronizar. Os inventários dela continuam guardados, e você pode desbloquear depois.")) return;
+        if(!c.eu && !c.principal){
+          li.appendChild(botaoLista("Trocar senha de","i-chave",nome,"",function(){ abrirUsuario(c); }));
+          li.appendChild(botaoLista(c.ativo?"Bloquear":"Desbloquear", c.ativo?"i-bloquear":"i-salvar", nome, c.ativo?"perigo":"", async function(){
+            if(c.ativo && !confirm("Bloquear o acesso de "+nome+"? A pessoa deixa de entrar e de sincronizar. Os inventários continuam guardados, e você pode desbloquear depois.")) return;
             this.disabled=true;
             try{ await P.nuvem.contas("bloquear", { id:c.id, ativo:!c.ativo }); await listarContas(); }
             catch(e){ this.disabled=false; $("contasErro").textContent=e.message; }
@@ -869,26 +874,29 @@
       });
     }catch(e){ $("contasErro").textContent=e.message; }
   }
-  function abrirContas(){
-    $("acessoPronto").hidden=true; $("contasLista").innerHTML="";
-    formConta(null); dlgContas.showModal(); listarContas();
+  function mostrarUsuarios(sim){
+    if($("secUsuarios").hidden!==sim) return;
+    $("secUsuarios").hidden=$("abaUsuarios").hidden=$("btnUsuarios").hidden=!sim;
+    if(sim) listarContas();
+    else if(document.body.dataset.aba==="usuarios") irPara("cadastro");
   }
-  $("contasFechar").addEventListener("click", function(){ dlgContas.close(); });
-  $("contaCancelar").addEventListener("click", function(){ formConta(null); });
-  fecharFora(dlgContas);
+  $("abaUsuarios").addEventListener("click", function(){ $("acessoPronto").hidden=true; listarContas(); });
+  $("btnUsuarios").addEventListener("click", function(){ $("acessoPronto").hidden=true; listarContas(); $("secUsuarios").scrollIntoView({ block:"start" }); });
+  $("btnNovoUsuario").addEventListener("click", function(){ abrirUsuario(null); });
+  $("usuarioFechar").addEventListener("click", function(){ dlgUsuario.close(); });
+  fecharFora(dlgUsuario);
   $("frmConta").addEventListener("submit", function(e){
     e.preventDefault();
-    var c=contaAlvo, email=c?c.email:$("nEmail").value.trim(), senha=$("nSenha").value.trim();
+    var c=contaAlvo, login=c?c.email:P.nuvem.paraLogin($("nEmail").value), senha=$("nSenha").value.trim();
     enviando(this, $("contaErro"), async function(){
-      if(!email) throw new Error("Informe o e-mail.");
+      if(!login) throw new Error("Informe o usuário.");
       if(senha.length<8) throw new Error("A senha precisa de pelo menos 8 caracteres.");
       if(c) await P.nuvem.contas("senha", { id:c.id, senha:senha });
-      else await P.nuvem.contas("criar", { email:email, senha:senha, mesmaEquipe:document.querySelector("[name=equipe]:checked").value==="minha" });
-      $("acessoTexto").textContent="Inventário Patrimonial\n"+location.href.split(/[?#]/)[0]+"\nE-mail: "+email+"\nSenha: "+senha;
-      formConta(null);
+      else await P.nuvem.contas("criar", { email:login, senha:senha, tipo:document.querySelector("[name=tipo]:checked").value });
+      $("acessoTexto").textContent="Inventário Patrimonial\n"+location.href.split(/[?#]/)[0]+"\nUsuário: "+P.nuvem.paraNome(login)+"\nSenha: "+senha;
       $("acessoPronto").hidden=false; $("btnCopiar").textContent="Copiar";
-      await listarContas();
-      $("acessoPronto").scrollIntoView({ block:"nearest" });
+      dlgUsuario.close(); await listarContas();
+      $("acessoPronto").scrollIntoView({ block:"center" });
     });
   });
   $("btnCopiar").addEventListener("click", function(){

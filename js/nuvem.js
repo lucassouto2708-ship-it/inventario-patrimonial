@@ -18,7 +18,7 @@
   function mudarEstado(tipo, texto){
     // Sem conta, ou com o acesso encerrado, o app mostra a tela de entrada até o servidor aceitar de novo.
     if(S.meta && S.meta.barrado){ tipo="login"; texto=S.meta.barrado; }
-    estado = { tipo:tipo, texto:texto, email:S.meta ? S.meta.email : "", admin:!!(S.meta && S.meta.admin), fechado:!S.meta || !!S.meta.barrado };
+    estado = { tipo:tipo, texto:texto, email:S.meta ? paraNome(S.meta.email) : "", admin:!!(S.meta && S.meta.admin), fechado:!S.meta || !!S.meta.barrado };
     ouvintes.forEach(function(f){ f(estado); });
   }
   function plural(n, um, varios){ return n + " " + (n===1 ? um : varios); }
@@ -302,6 +302,17 @@
   }
 
   /* ---------- Conta ---------- */
+  // Dá para entrar só com um nome de usuário. O Supabase exige formato de e-mail, então o app completa com um
+  // domínio reservado, que não existe: nada é enviado nem verificado.
+  var DOMINIO="@usuario.invalid";
+  function paraLogin(t){
+    t=String(t||"").trim().toLowerCase();
+    if(t.indexOf("@")>=0) return t;
+    t=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g,".").replace(/[^a-z0-9._-]/g,"").replace(/^[.]+|[.]+$/g,"");
+    return t ? t+DOMINIO : "";
+  }
+  function paraNome(e){ e=String(e||""); return e.slice(-DOMINIO.length)===DOMINIO ? e.slice(0,-DOMINIO.length) : e; }
+
   function lerPerfil(id){ return sb.from("perfis").select("equipe_id,papel,ativo").eq("id", id).maybeSingle(); }
   // Conta bloqueada não dá erro no banco, só devolve vazio; por isso é conferida a cada ciclo.
   async function conferirPerfil(id){
@@ -312,22 +323,22 @@
     var admin=p.data.papel==="admin";
     if(admin!==!!S.meta.admin || S.meta.barrado) await aplicar({ sinc:{ meta:Object.assign({}, S.meta, { admin:admin, barrado:"" }) } });
   }
-  async function entrar(email, senha){
-    var r=await sb.auth.signInWithPassword({ email:email, password:senha });
+  async function entrar(usuario, senha){
+    var r=await sb.auth.signInWithPassword({ email:paraLogin(usuario), password:senha });
     if(r.error) throw new Error(semRede(r.error) ? "Sem conexão. Tente de novo quando houver internet."
       : /banned/i.test(r.error.message) ? "Este acesso está bloqueado. Fale com o administrador."
-      : /invalid/i.test(r.error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: "+r.error.message);
+      : /invalid/i.test(r.error.message) ? "Usuário ou senha incorretos." : "Não foi possível entrar: "+r.error.message);
     async function desistir(msg){ await sb.auth.signOut({ scope:"local" }); if(msg) throw new Error(msg); return false; }
 
     var u=r.data.user, p=await lerPerfil(u.id);
     if(p.error) return desistir("Não foi possível abrir a conta. Tente de novo.");
     if(!p.data || !p.data.ativo) return desistir("Este acesso está bloqueado. Fale com o administrador.");
     if(S.meta && (S.meta.usuario!==u.id || S.meta.equipe!==p.data.equipe_id)){
-      return desistir("Este aparelho guarda inventários da conta "+S.meta.email+". Entre com ela e use Sair antes de trocar.");
+      return desistir("Este aparelho guarda inventários da conta "+paraNome(S.meta.email)+". Entre com ela e use Sair antes de trocar.");
     }
     if(!S.meta){
       var n=app.dados().records.length;
-      if(n && !confirm("Enviar para a conta "+u.email+" os "+n+" bem(ns) que já estão neste aparelho?")) return desistir();
+      if(n && !confirm("Enviar para a conta "+paraNome(u.email)+" os "+n+" bem(ns) que já estão neste aparelho?")) return desistir();
       await aplicar({ sinc:{ meta:{ usuario:u.id, equipe:p.data.equipe_id, email:u.email, admin:p.data.papel==="admin" } } });
     }
     else if(S.meta.barrado) await aplicar({ sinc:{ meta:Object.assign({}, S.meta, { barrado:"" }) } });
@@ -373,6 +384,6 @@
     return true;
   }
 
-  P.nuvem={ iniciar:iniciar, agendar:agendar, sincronizar:sincronizar, entrar:entrar, sair:sair, trocarSenha:trocarSenha, contas:contas,
+  P.nuvem={ iniciar:iniciar, agendar:agendar, sincronizar:sincronizar, entrar:entrar, sair:sair, trocarSenha:trocarSenha, contas:contas, paraLogin:paraLogin, paraNome:paraNome,
     aoMudar:function(f){ ouvintes.push(f); f(estado); } };
 })();

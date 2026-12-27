@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v9 (27/12/2026)
+
+- **Usuário não precisa de e-mail:** basta um nome, e nada é enviado nem verificado.
+- **Administrador cria outro administrador**, com o mesmo acesso.
+- **Aba Usuários**, com tipo de conta e último login de cada um.
+
 ## v8 (27/12/2026)
 
 - **Login obrigatório:** a primeira tela de quem abre o link é a de entrada.

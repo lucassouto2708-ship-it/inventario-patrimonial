@@ -87,7 +87,9 @@ async function servir(porta) {
       if (m) {
         if (usuario !== 'servico') return responder(403, { msg: 'not admin' })
         const b = corpo.length ? JSON.parse(corpo) : {}
+        if (req.method === 'GET') return responder(200, { users: Object.entries(contas).map(([e, c]) => ({ ...sessao(e).user, last_sign_in_at: c.entrou })), aud: 'authenticated' })
         if (req.method === 'POST') {
+          if (!/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*$/.test(b.email) || b.email_confirm !== true) return responder(400, { code: 'validation_failed', msg: 'Unable to validate email address: invalid format' })
           if (contas[b.email]) return responder(422, { code: 'email_exists', error_code: 'email_exists', msg: 'A user with this email address has already been registered' })
           contas[b.email] = { id: (await admin(`insert into auth.users (email) values ($1) returning id`, [b.email]))[0].id, senha: b.password }
           return responder(200, sessao(b.email).user)
@@ -102,6 +104,7 @@ async function servir(porta) {
         if (conta?.banida) return responder(400, { code: 'user_banned', error_code: 'user_banned', msg: 'User is banned' })
         if (q.get('grant_type') === 'refresh_token') return responder(200, sessao(b.refresh_token))
         if (contas[b.email]?.senha !== b.password) return responder(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
+        conta.entrou = new Date().toISOString()
         return responder(200, sessao(b.email))
       }
       if (rota === '/auth/v1/logout') return res.writeHead(204).end()

@@ -24,6 +24,8 @@ create table if not exists public.perfis (
 -- papel: 'admin' cria e bloqueia contas. ativo = false fecha o acesso aos dados na hora.
 alter table public.perfis add column if not exists papel text not null default 'membro' check (papel in ('admin', 'membro'));
 alter table public.perfis add column if not exists ativo boolean not null default true;
+-- A conta principal (a primeira) não pode ser bloqueada nem ter a senha trocada por outro administrador.
+alter table public.perfis add column if not exists principal boolean not null default false;
 create index if not exists perfis_equipe on public.perfis (equipe_id);
 
 create or replace function privado.minha_equipe() returns uuid
@@ -121,8 +123,9 @@ language plpgsql security definer set search_path = '' as $$
 declare nova uuid;
 begin
   insert into public.equipes (nome) values (coalesce(new.email, 'Equipe')) returning id into nova;
-  insert into public.perfis (id, equipe_id, email, papel)
-  values (new.id, nova, coalesce(new.email, ''), case when exists (select 1 from public.perfis) then 'membro' else 'admin' end);
+  insert into public.perfis (id, equipe_id, email, papel, principal)
+  select new.id, nova, coalesce(new.email, ''), case when n = 0 then 'admin' else 'membro' end, n = 0
+    from (select count(*) n from public.perfis) x;
   return new;
 end $$;
 create or replace trigger nova_conta after insert on auth.users for each row execute function privado.nova_conta();
@@ -139,6 +142,10 @@ begin
   if not exists (select 1 from public.perfis where papel = 'admin') then
     update public.perfis set papel = 'admin'
      where id = (select p.id from public.perfis p join auth.users a on a.id = p.id order by a.created_at limit 1);
+  end if;
+  if not exists (select 1 from public.perfis where principal) then
+    update public.perfis set principal = true
+     where id = (select p.id from public.perfis p join auth.users a on a.id = p.id where p.papel = 'admin' order by a.created_at limit 1);
   end if;
 end $$;
 

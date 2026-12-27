@@ -13,7 +13,7 @@ Tombamento de bens por câmara e por setor, com fotos, relatório em PDF e backu
 
 5. **Conta:** o primeiro acesso pede login. Depois, o cadastro continua funcionando sem internet e é enviado quando a conexão volta.
 
-6. **Contas de acesso (administrador):** nuvem no topo, **Contas de acesso**. Crie a conta, escolha o que a pessoa vê e envie os dados.
+6. **Usuários (administrador):** crie contas com nome de usuário ou e-mail, sem verificação, e escolha o tipo: Usuário, Equipe ou Administrador.
 
 Para instalar no celular: botão **Instalar** no aviso do topo ou na aba Backup. No iPhone, Compartilhar e **Adicionar à Tela de Início**. Depois da primeira visita, abre sem internet.
 
