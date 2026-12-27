@@ -113,6 +113,7 @@ Ideias em aberto: responsável pela guarda e estado de conservação em cada bem
 - **Bloqueio:** `perfis.ativo = false` corta os dados na hora; o ban do Supabase impede novo login; `meta.barrado` mantém a tela fechada no aparelho. Um aparelho bloqueado enquanto está sem internet só fecha ao reconectar.
 - **Testes:** `cd testes && npm install`, `node testes/regras.test.mjs` e `python testes/teste_nuvem.py` rodam o `schema.sql` real num Postgres local.
 - **Plano grátis:** 500 MB de banco, 1 GB de fotos, 5 GB de tráfego por mês; o projeto é pausado após 7 dias sem uso.
+- **Visita automática:** `.github/workflows/manter-ativo.yml` abre o site e consulta o banco todo dia, às 08:17 e 17:17, para o projeto não pausar. Só lê. Se falhar, o GitHub avisa por e-mail; para rodar na hora, aba Actions, **Manter Supabase ativo**, **Run workflow**.
 
 ## 9. Armadilhas conhecidas
 

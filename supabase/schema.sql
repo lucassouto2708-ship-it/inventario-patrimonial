@@ -201,6 +201,13 @@ drop policy if exists "da minha equipe" on public.historico;
 create policy "da minha equipe" on public.historico for select to authenticated
   using (equipe_id = (select privado.minha_equipe()));
 
+-- ---------- Visita automática ----------
+-- Chamada duas vezes por dia por scripts/manter-ativo.sh, para o plano grátis não pausar o projeto.
+-- É a única coisa que responde sem login, e não lê tabela nenhuma.
+create or replace function public.no_ar() returns boolean language sql stable set search_path = '' as $$ select true $$;
+revoke all on function public.no_ar() from public;
+grant execute on function public.no_ar() to anon, authenticated;
+
 -- ---------- Fotos ----------
 -- Bucket privado. Caminho: <equipe>/<impressão digital da foto>.jpg. Foto nunca muda nem é apagada pelo app.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
