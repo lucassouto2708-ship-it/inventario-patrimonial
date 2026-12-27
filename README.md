@@ -2,7 +2,7 @@
 
 Inventário patrimonial (tombamento de bens) por setor, com fotos, relatório em PDF e backup. Funciona no celular e no computador, sem cadastro e sem servidor.
 
-**Acesso:** https://lucassouto2708-ship-it.github.io/plaqueta/
+**Acesso:** https://lucassouto2708-ship-it.github.io/inventario-patrimonial/
 
 ## Como usar
 
