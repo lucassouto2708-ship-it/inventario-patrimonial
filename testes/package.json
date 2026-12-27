@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Só para os testes da nuvem; o site não usa npm.",
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
+    "@supabase/supabase-js": "^2.121.0"
+  }
+}

@@ -30,7 +30,7 @@
   function persist(){
     // Sem ter lido o banco, gravar apagaria o que está nele.
     if(!carregado){ toast("Os dados não foram abertos. Recarregue a página antes de salvar.", "error"); return; }
-    P.banco.salvarTudo(records, inventarios).catch(function(){
+    P.banco.salvarTudo(records, inventarios).then(function(){ P.nuvem.agendar(); }).catch(function(){
       toast("Não foi possível salvar no banco local. Baixe o backup JSON.", "warn");
     });
   }
@@ -364,12 +364,11 @@
       if(!confirm("Este bem ficará sem foto. Deseja salvar mesmo assim?")) return;
     }
     var fotosOut=currentFotos.map(function(f){ return {src:f.src,orig:f.orig||f.src,desc:f.desc||"",rot:f.rot||0,crop:f.crop||null}; });
-    if(editingId){
-      var r=records.find(function(x){ return x.id===editingId; });
-      if(r){
-        r.relatorio=v.relatorio; r.data=v.data; r.setor=v.setor; r.plaqueta=v.plaqueta;
-        r.descricao=v.descricao; r.fotos=fotosOut;
-      }
+    // Se o bem foi excluído em outro aparelho durante a edição, salva como novo em vez de perder.
+    var r=editingId && records.find(function(x){ return x.id===editingId; });
+    if(r){
+      r.relatorio=v.relatorio; r.data=v.data; r.setor=v.setor; r.plaqueta=v.plaqueta;
+      r.descricao=v.descricao; r.fotos=fotosOut;
       toast("Registro atualizado.");
     }else{
       records.push({
@@ -574,13 +573,15 @@
   });
   $("invFechar").addEventListener("click", function(){ dlgInv.close(); });
   // Safari ainda não fecha com toque fora (closedby).
-  if(!("closedBy" in HTMLDialogElement.prototype)){
-    dlgInv.addEventListener("click", function(e){
-      if(e.target!==dlgInv) return;
-      var r=dlgInv.getBoundingClientRect();
-      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlgInv.close();
+  function fecharFora(dlg){
+    if("closedBy" in HTMLDialogElement.prototype) return;
+    dlg.addEventListener("click", function(e){
+      if(e.target!==dlg) return;
+      var r=dlg.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlg.close();
     });
   }
+  fecharFora(dlgInv);
   $("invForm").addEventListener("submit", function(e){
     e.preventDefault();
     var nome=$("invCampo").value.trim();
@@ -733,10 +734,87 @@
     records=d.records; inventarios=d.inventarios; carregado=true;
     inventarios.sort(function(a,b){ return a.criadoEm<b.criadoEm?-1:1; });
     if(arrumarInventarios() && records.length) persist();
+    return d.sinc;
   }).catch(function(){
     arrumarInventarios();
     toast("Não foi possível abrir os dados salvos. Recarregue a página.", "error");
-  }).then(function(){ mostrarInventarioAtual(); render(); renderGallery(); });
+  }).then(function(sinc){
+    mostrarInventarioAtual(); render(); renderGallery();
+    if(sinc && P.nuvem.iniciar({ sinc:sinc, dados:dados, aplicar:aplicarDaNuvem })) ligarConta();
+  });
+
+  /* ---------- Nuvem ---------- */
+  function dados(){ return { records:records, inventarios:inventarios }; }
+  // Recebe o que veio da nuvem sem mexer no bem que está sendo preenchido.
+  function aplicarDaNuvem(m){
+    var bens=m.bens||[], invs=m.inventarios||[], tiraB=m.removerBens||[], tiraI=m.removerInventarios||[];
+    if(bens.length || invs.length || tiraB.length || tiraI.length){
+      var rascunho=editingId || fPlaqueta.value || fDescricao.value || currentFotos.length;
+      if(rascunho) tiraI=tiraI.filter(function(id){ return id!==inventarioAtual; });
+      var some=tiraI.indexOf(inventarioAtual)>=0;
+      function trocar(lista, novos, tirar){
+        var fora={};
+        novos.forEach(function(x){ fora[x.id]=true; }); tirar.forEach(function(id){ fora[id]=true; });
+        return lista.filter(function(x){ return !fora[x.id]; }).concat(novos);
+      }
+      records=trocar(records, bens, tiraB).sort(function(a,b){ return a.id<b.id?-1:a.id>b.id?1:0; });
+      inventarios=trocar(inventarios, invs, tiraI).sort(function(a,b){ return Date.parse(a.criadoEm)-Date.parse(b.criadoEm); });
+      arrumarInventarios();
+      if(some) abrirInventario(inventarioAtual); else{ mostrarInventarioAtual(); render(); }
+      if(dlgInv.open) renderInventarios();
+    }
+    return P.banco.salvarTudo(records, inventarios, { sinc:m.sinc, remoto:true });
+  }
+
+  function ligarConta(){
+    var dlg=$("dlgConta"), abriuEntrar=null;
+    $("btnConta").hidden=false;
+    P.nuvem.aoMudar(function(e){
+      var conectado=!!e.email, precisaEntrar=!conectado || e.tipo==="login";
+      $("nuvemTexto").textContent=e.texto;
+      $("btnConta").dataset.tipo=e.tipo;
+      $("btnConta").setAttribute("aria-label", "Conta: "+e.texto);
+      $("contaStatus").textContent=e.texto;
+      $("contaEmail").textContent=e.email||"";
+      $("textoBackup").textContent=conectado
+        ? "Os inventários ficam neste aparelho e na nuvem, na sua conta. O backup é uma cópia extra em arquivo."
+        : "Os inventários ficam guardados só neste aparelho. Baixe o backup com frequência: é ele que recupera tudo se o aparelho for trocado ou os dados do navegador forem apagados.";
+      if(precisaEntrar!==abriuEntrar){ // não mexe no formulário a cada mudança de estado
+        abriuEntrar=precisaEntrar;
+        $("frmEntrar").hidden=!precisaEntrar; $("contaAberta").hidden=precisaEntrar;
+        if(conectado) $("cEmail").value=e.email;
+      }
+    });
+    $("btnConta").addEventListener("click", function(){ $("entrarErro").textContent=""; dlg.showModal(); });
+    $("contaFechar").addEventListener("click", function(){ dlg.close(); });
+    fecharFora(dlg);
+    async function enviando(form, erro, fazer){
+      var b=form.querySelector("[type=submit]");
+      erro.textContent=""; b.disabled=true;
+      try{ await fazer(); }catch(e){ erro.textContent=e.message; }
+      b.disabled=false;
+    }
+    $("frmEntrar").addEventListener("submit", function(e){
+      e.preventDefault();
+      var email=$("cEmail").value.trim(), senha=$("cSenha").value;
+      if(!email || !senha){ $("entrarErro").textContent="Preencha e-mail e senha."; return; }
+      enviando(this, $("entrarErro"), async function(){
+        if(!await P.nuvem.entrar(email, senha)) return;
+        $("cSenha").value=""; dlg.close(); toast("Conta conectada. Sincronizando os inventários.");
+      });
+    });
+    $("frmSenha").addEventListener("submit", function(e){
+      e.preventDefault();
+      var nova=$("cNova").value;
+      if(nova.length<8){ $("senhaErro").textContent="Use pelo menos 8 caracteres."; return; }
+      enviando(this, $("senhaErro"), async function(){
+        await P.nuvem.trocarSenha(nova);
+        $("cNova").value=""; dlg.close(); toast("Senha trocada.");
+      });
+    });
+    $("btnSinc").addEventListener("click", function(){ P.nuvem.sincronizar(); });
+    $("btnSair").addEventListener("click", function(){ P.nuvem.sair(); });
+  }
 
   /* ---------- Tema claro/escuro ---------- */
   $("btnTema").addEventListener("click", function(){

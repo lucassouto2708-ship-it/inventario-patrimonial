@@ -1,8 +1,8 @@
 /* Guarda o app para abrir sem internet. Rede primeiro: com sinal, sempre a versão nova.
    Só cuida dos arquivos do site; os bens ficam no IndexedDB. */
-var CACHE = "plaqueta-2";
+var CACHE = "plaqueta-3";
 var ARQUIVOS = ["./", "css/app.css", "fontes/inter.woff2", "js/jspdf.umd.min.js", "js/util.js", "js/banco.js",
-  "js/relatorio.js", "js/app.js", "icones/icone.svg", "icones/icone-192.png", "manifest.webmanifest"];
+  "js/relatorio.js", "js/supabase.js", "js/config.js", "js/nuvem.js", "js/app.js", "icones/icone.svg", "icones/icone-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ARQUIVOS.map(function(a){ return new Request(a, {cache:"reload"}); })); }).then(function(){ return self.skipWaiting(); }));

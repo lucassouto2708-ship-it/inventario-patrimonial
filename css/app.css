@@ -62,6 +62,24 @@ input[type=file]{display:none}
 .inv-trocar{flex:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .inv-barra:focus-visible{outline-offset:-4px}
 
+.btn-conta{position:relative;display:grid;place-items:center;margin-right:-12px}
+.btn-conta::after{content:"";position:absolute;right:8px;top:9px;width:10px;height:10px;border-radius:50%;border:2px solid var(--topo);background:#a9bfd6}
+.btn-conta[data-tipo=ok]::after{background:#5fd08a}
+.btn-conta[data-tipo=pendente]::after,.btn-conta[data-tipo=trabalhando]::after,.btn-conta[data-tipo=offline]::after{background:#ffc857}
+.btn-conta[data-tipo=erro]::after,.btn-conta[data-tipo=login]::after{background:#ff8a7d}
+.topo .topo-nome p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Conta ---------- */
+.conta-form{display:grid;gap:14px}
+.conta-form p{font-size:15px;color:var(--apoio);overflow-wrap:anywhere}
+.conta-form b{color:var(--tinta)}
+.conta-form .conta-nota{font-size:14px}
+.conta-form .conta-erro{color:var(--perigo);font-weight:600}
+.conta-erro:empty{display:none}
+.conta-senha summary{padding:0;font-size:15px;font-weight:600;color:var(--marca-texto)}
+.conta-senha[open]>summary{pointer-events:auto;padding-bottom:10px}
+#btnSair{justify-self:start;margin-left:-8px}
+
 /* ---------- Instalar ---------- */
 .aviso-instalar{display:flex;align-items:center;gap:8px;max-width:1140px;margin:16px auto 0;padding:10px 8px 10px 16px;border-radius:8px;background:var(--cartao);border:1px solid var(--linha);font-size:15px;line-height:1.4}
 .aviso-instalar p{flex:1;min-width:0}
@@ -181,6 +199,9 @@ textarea{resize:vertical;display:block}
   .tela{grid-template-columns:minmax(0,1fr);padding:0;gap:0}
   .lateral{display:contents}
   .cartao{border:0;border-radius:0}
+  .topo-dentro{padding:10px 8px 10px 16px;gap:10px}
+  .inv-barra-dentro{padding:0 16px}
+  .topo h1{font-size:17px}
   .aviso-instalar{margin:0;border-width:0 0 1px;border-radius:0;background:var(--suave)}
   .instalar{padding-inline:16px}
   body{background:var(--cartao)}
